@@ -31,11 +31,12 @@ console.log('[package] electron zip sha256 OK');
 // 1. production build
 sh('node', [path.join(root, 'scripts/build.mjs'), '--prod']);
 
-// 2. unpack electron (preserving framework symlinks)
+// 2. unpack electron (preserving framework symlinks) outside the DMG staging folder, so only Edict.app lands in the DMG
 fs.rmSync(release, { recursive: true, force: true });
 fs.mkdirSync(stage, { recursive: true });
-sh('unzip', ['-q', zip, '-d', stage]);
-fs.renameSync(path.join(stage, 'Electron.app'), app);
+const unpacked = path.join(release, 'electron');
+sh('unzip', ['-q', zip, '-d', unpacked]);
+fs.renameSync(path.join(unpacked, 'Electron.app'), app);
 const res = path.join(app, 'Contents/Resources');
 fs.rmSync(path.join(res, 'default_app.asar'), { force: true });
 fs.cpSync(path.join(root, 'dist'), path.join(res, 'app'), { recursive: true });
@@ -45,6 +46,13 @@ fs.rmSync(path.join(res, 'electron.icns'), { force: true });
 // licences
 fs.mkdirSync(path.join(res, 'licenses'), { recursive: true });
 for (const [src, dst] of [['LICENSE', 'Edict-LICENSE.txt'], ['THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.md']]) if (fs.existsSync(path.join(root, src))) fs.copyFileSync(path.join(root, src), path.join(res, 'licenses', dst));
+// Electron's own licence files ship inside the bundle instead of next to it
+for (const [src, dst] of [['LICENSE', 'Electron-LICENSE.txt'], ['LICENSES.chromium.html', 'LICENSES.chromium.html']]) fs.renameSync(path.join(unpacked, src), path.join(res, 'licenses', dst));
+fs.rmSync(unpacked, { recursive: true, force: true });
+// the UI is Chinese/English only: drop Chromium's other UI languages (~55 locales) from the app and framework
+const keepLocale = (d) => /^(en|en_GB|zh_CN|zh_TW)(_(FEMININE|MASCULINE|NEUTER))?\.lproj$/.test(d) || d === 'Base.lproj';
+for (const dir of [res, path.join(app, 'Contents/Frameworks/Electron Framework.framework/Versions/A/Resources')])
+  for (const d of fs.readdirSync(dir)) if (d.endsWith('.lproj') && !keepLocale(d)) fs.rmSync(path.join(dir, d), { recursive: true });
 
 // 3. rename main executable + Info.plist (helpers keep their Electron names — Electron looks them up by ELECTRON_PRODUCT_NAME first)
 fs.renameSync(path.join(app, 'Contents/MacOS/Electron'), path.join(app, 'Contents/MacOS/Edict'));
@@ -97,16 +105,16 @@ if (process.platform === 'darwin') {
   console.log('[package] ad-hoc signatures present on main, framework and helpers');
 }
 
-// 5. DMG staging extras
+// 5. DMG staging extras: just the drag target next to Edict.app
 fs.symlinkSync('/Applications', path.join(stage, 'Applications'));
-fs.copyFileSync(path.join(root, 'docs/INSTALL_MAC.md'), path.join(stage, '首次打开必读 README.md'));
 
 // 6. zip (symlinks preserved) + dmg
 const zipOut = path.join(release, `Edict-${ver}-arm64-mac.zip`);
 sh('zip', ['-q', '-r', '-y', zipOut, 'Edict.app'], { cwd: stage });
 const dmgOut = path.join(release, `Edict-${ver}-arm64.dmg`);
 if (process.platform === 'darwin') {
-  sh('hdiutil', ['create', '-volname', 'Edict', '-srcfolder', stage, '-ov', '-format', 'UDZO', dmgOut]);
+  // LZMA (ULMO) compresses Electron noticeably better than zlib (UDZO); readable on macOS 10.15+, and Edict needs Apple Silicon anyway
+  sh('hdiutil', ['create', '-volname', 'Edict', '-srcfolder', stage, '-ov', '-format', 'ULMO', dmgOut]);
 } else {
   const iso = path.join(release, 'edict.iso');
   sh('python3', [path.join(root, 'scripts/make-iso.py'), stage, iso, 'Edict']);

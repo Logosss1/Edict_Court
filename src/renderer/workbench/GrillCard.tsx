@@ -59,7 +59,7 @@ function useGrillForm(questions: GrillQuestion[], facts: GrillFact[]) {
       {facts.length > 0 && (
         <div className="gf-list">
           <div className="gf-h">
-            <span>查到的事实 · 皇上确认后才用</span>
+            <span>查到的事实 · 你确认后才用</span>
             {facts.length > 1 && <button className="link small" onClick={allRight} data-testid="grill-facts-all">都对</button>}
           </div>
           {facts.map((f) => {
@@ -146,7 +146,7 @@ function MinutesCard({ a }: { a: ApprovalRequest }) {
   return (
     <div className="choice-card kind-grill" data-ap-id={a.id} data-testid="grill-minutes">
       <div className="cc-h">
-        <Icon name="file" size={13} /> 问答纪要 · 请皇上过目
+        <Icon name="file" size={13} /> 问答纪要 · 请你过目
         <span className="muted">{agentName(a.agentId)}</span>
       </div>
       <div className="cc-why muted">纪要定了，各部就照纪要办。</div>
@@ -161,7 +161,7 @@ function MinutesCard({ a }: { a: ApprovalRequest }) {
   );
 }
 
-const ENDED: Record<string, string> = { confirmed: '皇上准了纪要', stopped: '皇上说不必再问', timeout: '全自动无人答复，先按推荐答案办', skipped: '未细问' };
+const ENDED: Record<string, string> = { confirmed: '你准了纪要', stopped: '你说不必再问', timeout: '全自动无人答复，先按推荐答案办', skipped: '未细问' };
 
 /** Task pane: what 细问 settled, and a form for questions that timed out (a late answer sends work back). */
 export function GrillPanel({ task }: { task: Task }) {
@@ -182,7 +182,7 @@ export function GrillPanel({ task }: { task: Task }) {
         <span className="muted small">{g.name}问了 {g.rounds} 轮 · {g.questions.length} 个问题{g.facts.length ? ` · ${g.facts.length} 条事实` : ''} · {ENDED[g.ended ?? 'confirmed']}</span>
         {pending > 0 && <button className="btn sm" onClick={() => { setLate(!late); setOpen(true); }} data-testid="grill-late-open">补答 {pending} 项</button>}
       </div>
-      {g.lateRework && <div className="muted small">补答已传给官员；已办的部分在回奏前返工调整</div>}
+      {g.lateRework && <div className="muted small">补答已传给Agent；已办的部分在汇报前返工调整</div>}
       {open && <Markdown className="grill-minutes" text={g.minutes ?? ''} />}
       {late && pending > 0 && <LateForm task={task} questions={openQs} facts={openFs} done={done} onDone={() => setLate(false)} />}
     </div>
@@ -197,7 +197,7 @@ function LateForm({ task, questions, facts, done, onDone }: { task: Task; questi
     setBusy(true);
     try {
       const r = await call<{ rework: boolean; changed: number }>('answerGrillLate', task.id, b);
-      toast(done ? '已记录在案（旨意已结束，不再返工）' : !r.changed ? '已确认，照现在的做法办，不必返工' : r.rework ? '补答已传给官员，已办的部分会返工调整' : '补答已记下，规划时照此办', 'success');
+      toast(done ? '已记录在案（任务已结束，不再返工）' : !r.changed ? '已确认，照现在的做法办，不必返工' : r.rework ? '补答已传给Agent，已办的部分会返工调整' : '补答已记下，规划时照此办', 'success');
       onDone();
     } catch (e) {
       toast((e as Error).message, 'error');
@@ -207,7 +207,7 @@ function LateForm({ task, questions, facts, done, onDone }: { task: Task; questi
   };
   return (
     <div className="gp-late" data-testid="grill-late">
-      <div className="muted small">{done ? '旨意已结束：补答只记录在案。' : '这些问题当时没人答，先按推荐办了。保持推荐就是确认；改了答复，已办的部分会返工调整。'}</div>
+      <div className="muted small">{done ? '任务已结束：补答只记录在案。' : '这些问题当时没人答，先按推荐办了。保持推荐就是确认；改了答复，已办的部分会返工调整。'}</div>
       {form.view}
       <div className="cc-foot">
         <span className="muted" />

@@ -7,6 +7,8 @@ import type { AddressInfo } from 'node:net';
 
 export interface MockCall {
   protocol: string;
+  /** 看图 (2.2): image blocks in the request (any protocol) */
+  imageParts?: number;
   system: string;
   lastUser: string;
   tools: string[];
@@ -23,6 +25,8 @@ export interface MockReply {
 export type Brain = (c: MockCall & { messages: { role: string; content: string }[]; toolResults: number }) => MockReply;
 
 export interface MockOptions {
+  /** listen on this port (default: any free one) — e2e uses 11434 to stand in for a local Ollama */
+  port?: number;
   brain?: Brain;
   rejectPlanTimes?: number; // 门下省 rejects the plan N times first
   rejectResultTimes?: number;
@@ -172,11 +176,13 @@ export async function startMockLlm(opts: MockOptions = {}) {
       let protocol = 'openai-chat';
       let system = '';
       let messages: { role: string; content: string }[] = [];
+      let imageParts = 0;
       let tools: string[] = [];
       let toolResults = 0;
       if (url.endsWith('/chat/completions')) {
         system = j.messages?.find((m: any) => m.role === 'system')?.content ?? '';
-        messages = (j.messages ?? []).filter((m: any) => m.role !== 'system').map((m: any) => ({ role: m.role, content: String(m.content ?? '') }));
+        messages = (j.messages ?? []).filter((m: any) => m.role !== 'system').map((m: any) => ({ role: m.role, content: Array.isArray(m.content) ? m.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n') : String(m.content ?? '') }));
+        imageParts = (j.messages ?? []).flatMap((m: any) => (Array.isArray(m.content) ? m.content : [])).filter((b: any) => b.type === 'image_url').length;
         tools = (j.tools ?? []).map((t: any) => t.function.name);
         let k = messages.length - 1;
         while (k >= 0 && messages[k].role !== 'user') k--;
@@ -187,10 +193,12 @@ export async function startMockLlm(opts: MockOptions = {}) {
         messages = (j.messages ?? []).map((m: any) => ({ role: m.role, content: (m.content ?? []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n') }));
         tools = (j.tools ?? []).map((t: any) => t.name);
         toolResults = (j.messages ?? []).flatMap((m: any) => m.content ?? []).filter((b: any) => b.type === 'tool_result').length;
+        imageParts = (j.messages ?? []).flatMap((m: any) => (Array.isArray(m.content) ? m.content : [])).flatMap((b: any) => (b.type === 'tool_result' && Array.isArray(b.content) ? b.content : [b])).filter((b: any) => b.type === 'image').length;
       } else if (url.endsWith('/responses')) {
         protocol = 'openai-responses';
         system = j.instructions ?? '';
-        messages = (j.input ?? []).filter((i: any) => i.role).map((i: any) => ({ role: i.role, content: String(i.content) }));
+        messages = (j.input ?? []).filter((i: any) => i.role).map((i: any) => ({ role: i.role, content: Array.isArray(i.content) ? i.content.filter((b: any) => b.type === 'input_text').map((b: any) => b.text).join('\n') : String(i.content) }));
+        imageParts = (j.input ?? []).flatMap((i: any) => (Array.isArray(i.content) ? i.content : [])).filter((b: any) => b.type === 'input_image').length;
         tools = (j.tools ?? []).map((t: any) => t.name);
         toolResults = (j.input ?? []).filter((i: any) => i.type === 'function_call_output').length;
       } else {
@@ -199,7 +207,7 @@ export async function startMockLlm(opts: MockOptions = {}) {
       }
       const lastUser = [...messages].reverse().find((m) => m.role === 'user' && m.content)?.content ?? '';
       const firstUser = messages.find((m) => m.role === 'user')?.content ?? '';
-      const call: MockCall = { protocol, system, lastUser: lastUser.includes('朱批') || lastUser.includes('不合规') || lastUser.includes('请只输出') ? `${firstUser}\n${lastUser}` : lastUser, tools, auth: (req.headers.authorization as string) ?? (req.headers['x-api-key'] as string), model: j.model };
+      const call: MockCall = { imageParts, protocol, system, lastUser: lastUser.includes('朱批') || lastUser.includes('不合规') || lastUser.includes('请只输出') ? `${firstUser}\n${lastUser}` : lastUser, tools, auth: (req.headers.authorization as string) ?? (req.headers['x-api-key'] as string), model: j.model };
       calls.push(call);
       bodies.push({ url, ...j });
       const rej = opts.reject?.(call, j);
@@ -264,7 +272,7 @@ export async function startMockLlm(opts: MockOptions = {}) {
       return sse(res, ev, delay);
     });
   });
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+  await new Promise<void>((r) => server.listen(opts.port ?? 0, '127.0.0.1', () => r()));
   const port = (server.address() as AddressInfo).port;
   return { url: `http://127.0.0.1:${port}/v1`, port, calls, bodies, close: () => new Promise<void>((r) => { server.closeAllConnections(); server.close(() => r()); }) };
 }

@@ -1,4 +1,4 @@
-// 下旨框: MCP prompts (`/` at the start of an empty line) and resources (`@`). A small list above the textarea —
+// 开始框: MCP prompts (`/` at the start of an empty line) and resources (`@`). A small list above the textarea —
 // ↑/↓ move, Enter / Tab pick, Esc close. A prompt with arguments asks for them in a tiny inline form, then its text
 // (mcpGetPrompt) replaces the `/…`; a resource inserts `@mcp:<server>/<uri>`, which submit() reads and attaches.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
@@ -162,7 +162,7 @@ export function useMcpPicker(text: string, setText: (t: string) => void, ta: Ref
       <div className="mcp-pick" role="listbox" aria-label={trig.kind === 'prompt' ? 'MCP 提示词' : 'MCP 资源'} data-testid={`mcp-pick-${trig.kind}`}>
         <div className="mcp-pick-h">
           <b>{trig.kind === 'prompt' ? 'MCP 提示词' : 'MCP 资源'}</b>
-          <span className="sub">{trig.kind === 'prompt' ? '插入提示词内容' : '内容会附在旨意后交给官员'}</span>
+          <span className="sub">{trig.kind === 'prompt' ? '插入提示词内容' : '内容会附在任务后交给Agent'}</span>
           <span className="keys">↑↓ 选择 · ↵ 插入 · Esc 关闭</span>
         </div>
         <div className="mcp-pick-list" ref={listRef}>

@@ -31,9 +31,9 @@ export function CeremonyOverlay() {
   const mode = useStore((s) => s.ui.mode);
   const stats = useTodayStats();
   useEffect(() => {
-    // first open of the day → play once (Edict: 每日首次打开播放开场动画)
+    // first open of the day → play once, only when Edict opens in 朝堂 mode (the workbench has no ceremony)
     const s = getState().settings;
-    if (s.ceremonyShownOn !== todayKey() && !navigator.webdriver) {
+    if (getState().ui.mode === 'court' && s.ceremonyShownOn !== todayKey() && !navigator.webdriver) {
       setUI({ ceremony: true });
       void call('updateSettings', { ceremonyShownOn: todayKey() });
     }
@@ -54,10 +54,10 @@ export function CeremonyOverlay() {
         <h1>上朝</h1>
         <div className="ceremony-date">{d.getFullYear()} 年 {d.getMonth() + 1} 月 {d.getDate()} 日 · 百官就位</div>
         <div className="ceremony-stats">
-          <div><b>{stats.issued}</b><span>今日下旨</span></div>
-          <div><b>{stats.done}</b><span>今日结案</span></div>
+          <div><b>{stats.issued}</b><span>今日开始</span></div>
+          <div><b>{stats.done}</b><span>今日完成</span></div>
           <div><b>{stats.running}</b><span>进行中</span></div>
-          <div><b>{stats.gates}</b><span>待御批</span></div>
+          <div><b>{stats.gates}</b><span>待验收</span></div>
           <div><b>{fmtTokens(stats.tokens)}</b><span>今日 Token</span></div>
         </div>
         <div className="muted small">点击任意处退朝 · 3.5 秒后自动退下</div>
@@ -74,10 +74,10 @@ export function CeremonyPanel() {
       <div className="panel-head"><h2><Icon name="flag" size={18} /> 上朝仪式</h2></div>
       <div className="card ceremony-panel">
         <div className="ceremony-stats inline">
-          <div><b>{stats.issued}</b><span>今日下旨</span></div>
-          <div><b>{stats.done}</b><span>今日结案</span></div>
+          <div><b>{stats.issued}</b><span>今日开始</span></div>
+          <div><b>{stats.done}</b><span>今日完成</span></div>
           <div><b>{stats.running}</b><span>进行中</span></div>
-          <div><b>{stats.gates}</b><span>待御批</span></div>
+          <div><b>{stats.gates}</b><span>待验收</span></div>
           <div><b>{stats.blocked}</b><span>阻塞</span></div>
           <div><b>{fmtTokens(stats.tokens)}</b><span>今日 Token · {fmtCost(stats.cost)}</span></div>
         </div>

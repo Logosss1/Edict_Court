@@ -1,8 +1,8 @@
 {
   "name": "edict-for-mac",
   "productName": "Edict",
-  "version": "2.1.1",
-  "description": "Edict for Mac — an Apple Silicon desktop AI coding workstation with a pixel court for EDICT's Three Departments and Six Ministries workflow (三省六部像素朝堂 AI 编程工作站)",
+  "version": "3.0.0",
+  "description": "Edict — a macOS (Apple Silicon) desktop workbench for multi-agent coding: describe a task, agents plan, write and review it in a git worktree, you accept and merge once. Optional pixel-court view.",
   "main": "dist/main.js",
   "license": "MIT",
   "private": true,
@@ -12,9 +12,8 @@
     "start": "npm run build && electron .",
     "test": "tsx --test --test-concurrency=1 --test-timeout=120000 tests/*.test.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "e2e": "tsx e2e/flow.ts",
-    "package:mac": "node scripts/package-mac.mjs",
-    "e2e:features": "tsx e2e/features.ts"
+    "e2e": "tsx e2e/slim.ts",
+    "package:mac": "node scripts/package-mac.mjs"
   },
   "devDependencies": {
     "@types/react": "19.2.18",

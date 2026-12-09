@@ -48,7 +48,7 @@ export function SandboxSection({ root }: { root: string | null }) {
   };
   const setEnabled = async (on: boolean) => {
     if (!on) {
-      const ok = await call<boolean>('confirm', '关闭命令沙箱？', '关掉后，官员执行的命令可以写你电脑上任何你本人能写的地方，也能读密钥目录，只靠审批把关。\n\n建议保持打开；某个命令需要更多权限时，沙箱会弹卡片问你。');
+      const ok = await call<boolean>('confirm', '关闭命令沙箱？', '关掉后，Agent执行的命令可以写你电脑上任何你本人能写的地方，也能读密钥目录，只靠审批把关。\n\n建议保持打开；某个命令需要更多权限时，沙箱会弹卡片问你。');
       if (!ok) return;
     }
     await save({ enabled: on });
@@ -61,11 +61,11 @@ export function SandboxSection({ root }: { root: string | null }) {
   return (
     <Sec
       title="命令沙箱"
-      note="· 官员执行的命令只能写工作区、临时目录和包管理缓存，读不到密钥目录"
+      note="· Agent执行的命令只能写工作区、临时目录和包管理缓存，读不到密钥目录"
       right={!st ? null : !st.available ? <Badge tone="off">{st.platform === 'darwin' ? '系统不支持' : '仅 macOS'}</Badge> : s.enabled ? <Badge tone="ok">生效中</Badge> : <Badge tone="err">已关闭</Badge>}
       testid="sandbox-section"
     >
-      <Row label="打开命令沙箱" desc="用 macOS 自带的沙箱运行官员的命令。被拦下时会弹卡片：本次不受限制重跑、允许写某个文件夹，或按失败处理。发版与部署命令每次都要你确认，确认后在沙箱外执行。你自己在终端里敲的命令不受影响。">
+      <Row label="打开命令沙箱" desc="用 macOS 自带的沙箱运行Agent的命令。被拦下时会弹卡片：本次不受限制重跑、允许写某个文件夹，或按失败处理。发版与部署命令每次都要你确认，确认后在沙箱外执行。你自己在终端里敲的命令不受影响。">
         <Toggle on={s.enabled} onChange={(v) => void setEnabled(v)} tone="red" label="命令沙箱" testid="sandbox-enabled" />
       </Row>
       <Row label="允许联网" desc="默认允许（npm install、git fetch 等都要联网）。关掉后命令只能连本机。">
@@ -97,7 +97,7 @@ export function SandboxSection({ root }: { root: string | null }) {
         </div>
         <div className="sbx-reset"><button className="link small" onClick={() => void save({ caches: DEFAULTS.caches, denyRead: DEFAULTS.denyRead })} data-testid="sandbox-reset">恢复默认的缓存和禁读目录</button></div>
       </details>
-      <Warn>Edict 自己的数据目录（模型 Key、数据库、其他旨意的工作树）对命令始终不可读。</Warn>
+      <Warn>Edict 自己的数据目录（模型 Key、数据库、其他任务的工作树）对命令始终不可读。</Warn>
     </Sec>
   );
 }

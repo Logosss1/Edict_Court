@@ -1,4 +1,4 @@
-// Role names / colours for a task: built-in 三省六部 officials, or the roles of the task's 协同设计.
+// Role names / colours for a task: built-in 三省执行者 officials, or the roles of the task's 协同设计.
 import { AGENT_MAP, MINISTRIES } from '../../shared/court';
 import type { Task } from '../../shared/types';
 

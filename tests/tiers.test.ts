@@ -4,19 +4,19 @@ import assert from 'node:assert/strict';
 import { availableTiers, clampLevel, defaultTier, presetFor, resolveTier, tierHint, tierLabel, tierMap } from '../src/shared/reasoning';
 import type { ReasoningConfig } from '../src/shared/types';
 
-const fourLevels: ReasoningConfig = { style: 'openai', levels: ['none', 'low', 'medium', 'xhigh'], default: 'medium', detected: { at: 1, reliable: true, accepted: ['none', 'low', 'medium', 'xhigh'], rejected: ['minimal', 'high', 'max', 'ultra'] } };
+const localQwen: ReasoningConfig = { style: 'openai', levels: ['none', 'low', 'medium', 'xhigh'], default: 'medium', detected: { at: 1, reliable: true, accepted: ['none', 'low', 'medium', 'xhigh'], rejected: ['minimal', 'high', 'max', 'ultra'] } };
 
-test('a model with four of the six, High and Max greyed', () => {
-  assert.deepEqual(tierMap(fourLevels), { none: 'none', low: 'low', medium: 'medium', xhigh: 'xhigh' });
-  assert.deepEqual(availableTiers(fourLevels), ['none', 'low', 'medium', 'xhigh']);
-  assert.equal(defaultTier(fourLevels), 'medium');
-  assert.match(tierHint(fourLevels), /此模型没有：High、Max/);
+test('local Qwen: four of the six, High and Max greyed', () => {
+  assert.deepEqual(tierMap(localQwen), { none: 'none', low: 'low', medium: 'medium', xhigh: 'xhigh' });
+  assert.deepEqual(availableTiers(localQwen), ['none', 'low', 'medium', 'xhigh']);
+  assert.equal(defaultTier(localQwen), 'medium');
+  assert.match(tierHint(localQwen), /此模型没有：High、Max/);
   // a saved High (from another model) lands on the nearest lower level this model has
-  assert.equal(clampLevel(fourLevels, 'high'), 'medium');
-  assert.equal(clampLevel(fourLevels, 'max'), 'xhigh');
-  assert.equal(clampLevel(fourLevels, 'top'), 'xhigh');
-  assert.equal(clampLevel(fourLevels, 'default'), 'medium');
-  assert.equal(clampLevel(fourLevels, 'none'), 'none');
+  assert.equal(clampLevel(localQwen, 'high'), 'medium');
+  assert.equal(clampLevel(localQwen, 'max'), 'xhigh');
+  assert.equal(clampLevel(localQwen, 'top'), 'xhigh');
+  assert.equal(clampLevel(localQwen, 'default'), 'medium');
+  assert.equal(clampLevel(localQwen, 'none'), 'none');
 });
 
 test('GPT ladder without none: minimal stands in for 无思考 and the hint says so', () => {
@@ -49,7 +49,7 @@ test('old saved values still work; hand-set mapping wins', () => {
   assert.equal(tierLabel('off'), '无思考');
   assert.equal(tierLabel('medium'), '中度');
   assert.equal(tierLabel('top'), '最高一档');
-  const hand: ReasoningConfig = { ...fourLevels, tierMap: { high: 'xhigh', xhigh: 'xhigh', none: 'none' } };
+  const hand: ReasoningConfig = { ...localQwen, tierMap: { high: 'xhigh', xhigh: 'xhigh', none: 'none' } };
   assert.deepEqual(availableTiers(hand), ['none', 'high', 'xhigh']);
   assert.equal(clampLevel(hand, 'high'), 'xhigh');
   // custom names land on free slots in order

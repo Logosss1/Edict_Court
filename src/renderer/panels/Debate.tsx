@@ -51,7 +51,7 @@ function NewDebate({ onCreated }: { onCreated: (id: string) => void }) {
     <div className="card">
       <h3>召集朝堂议政</h3>
       <textarea className="input" rows={3} value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="议题，如：是否将状态管理从 Redux 迁移到 Zustand？" data-testid="debate-topic" />
-      <div className="muted small" style={{ margin: '8px 0 4px' }}>与议官员</div>
+      <div className="muted small" style={{ margin: '8px 0 4px' }}>与议Agent</div>
       <div className="row-gap wrap">
         {AGENTS.filter((a) => !['solo', 'zaochao'].includes(a.id)).map((a) => (
           <label key={a.id} className="chk small"><input type="checkbox" checked={parts.includes(a.id)} onChange={(e) => setParts(e.target.checked ? [...parts, a.id] : parts.filter((x) => x !== a.id))} /> {a.emoji} {a.name}</label>
@@ -95,13 +95,13 @@ export function DebateView({ d, compact }: { d: Debate; compact?: boolean }) {
             <div key={m.id} className="debate-sys">— {m.content} —</div>
           ) : m.kind === 'emperor' ? (
             <div key={m.id} className="debate-msg emperor">
-              <div className="dm-who">👑 皇上 <span className="muted small">{fmtTime(m.at)}</span>{d.pendingInterjections.includes(m.id) && <span className="chip chip-sm warn">待回应</span>}</div>
+              <div className="dm-who">👑 你 <span className="muted small">{fmtTime(m.at)}</span>{d.pendingInterjections.includes(m.id) && <span className="chip chip-sm warn">待回应</span>}</div>
               <div className="dm-body">{m.content}</div>
             </div>
           ) : (
             <div key={m.id} className={`debate-msg ${m.kind}`} style={{ borderLeftColor: AGENT_MAP[m.speaker as AgentId]?.color }}>
               <div className="dm-who" style={{ color: AGENT_MAP[m.speaker as AgentId]?.color }}>
-                {AGENT_MAP[m.speaker as AgentId]?.emoji} {AGENT_MAP[m.speaker as AgentId]?.official} {m.repliesTo && <span className="chip chip-sm">回应皇上</span>} {m.kind === 'conclusion' && <span className="chip chip-sm">议政结论</span>}
+                {AGENT_MAP[m.speaker as AgentId]?.emoji} {AGENT_MAP[m.speaker as AgentId]?.official} {m.repliesTo && <span className="chip chip-sm">回应你</span>} {m.kind === 'conclusion' && <span className="chip chip-sm">议政结论</span>}
               </div>
               {m.kind === 'conclusion' ? <Markdown text={m.content || '…'} /> : <div className="dm-body">{m.content || <span className="typing" />}</div>}
             </div>
@@ -110,15 +110,15 @@ export function DebateView({ d, compact }: { d: Debate; compact?: boolean }) {
       </div>
       {d.status !== 'concluded' && (
         <div className="debate-input">
-          <input className="input" value={say} onChange={(e) => setSay(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && interject()} placeholder="皇上插话（回车）——官员将针对你的发言继续辩论" data-testid="debate-interject" />
-          <button className="btn primary" onClick={interject}><Icon name="mic" size={13} /> 口谕</button>
+          <input className="input" value={say} onChange={(e) => setSay(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && interject()} placeholder="你插话（回车）——Agent将针对你的发言继续辩论" data-testid="debate-interject" />
+          <button className="btn primary" onClick={interject}><Icon name="mic" size={13} /> 追加指示</button>
         </div>
       )}
       <div className="row-gap debate-actions">
         {d.status !== 'concluded' && d.status !== 'running' && <button className="btn sm" onClick={() => call('debateRun', d.id, 1)}><Icon name="play" size={12} /> 再议一轮</button>}
         {d.status === 'running' && <button className="btn sm" onClick={() => call('debatePause', d.id)}><Icon name="pause" size={12} /> 暂停</button>}
-        {d.status !== 'concluded' && <button className="btn sm" onClick={() => call('debateConclude', d.id).catch((e) => toast(e.message, 'error'))}><Icon name="check" size={12} /> 中书令总结</button>}
-        {d.conclusion && !d.taskId && <button className="btn sm primary" onClick={() => draftToComposer(`${d.topic}\n\n【朝堂议政结论】\n${d.conclusion}`)}><Icon name="send" size={12} /> 以此下旨</button>}
+        {d.status !== 'concluded' && <button className="btn sm" onClick={() => call('debateConclude', d.id).catch((e) => toast(e.message, 'error'))}><Icon name="check" size={12} /> 规划者令总结</button>}
+        {d.conclusion && !d.taskId && <button className="btn sm primary" onClick={() => draftToComposer(`${d.topic}\n\n【朝堂议政结论】\n${d.conclusion}`)}><Icon name="send" size={12} /> 以此开始</button>}
       </div>
     </div>
   );

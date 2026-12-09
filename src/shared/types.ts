@@ -92,6 +92,8 @@ export interface Subtask {
   lanes?: LaneSpec[];
   /** 中书省 thinks it is worth trying more than once (only a suggestion; the emperor decides) */
   suggestAttempts?: string;
+  /** 执事 (2.2): attendants 中书省 suggests the ministry dispatch for this subtask (ids; the official decides) */
+  attendants?: string[];
 }
 
 /** One lane of a multi-attempt subtask: who does it, optionally with which model (Edict officials only). */
@@ -335,6 +337,73 @@ export interface Task {
   attempts?: SubtaskAttempts[];
   execRound?: number; // 1 = first execution; >1 = rework rounds
   rework?: { round: number; targets: string[]; feedback: string; by: 'menxia' | 'emperor' };
+  /** 执事 (2.2): every attendant an official dispatched during this edict */
+  attendantRuns?: AttendantRun[];
+}
+
+// ───────────── 执事 · 能力库 (2.2) ─────────────
+/** What kind of thing an attendant produces. */
+export type AttendantKind = 'text' | 'image' | 'audio' | 'video' | 'compose';
+/** How an attendant does its one job. */
+export type AttendantBackend =
+  | { type: 'model'; modelClass: ModelClass; model?: ModelRef | null; effort?: string } // a language model with the attendant's skill as its system prompt
+  | { type: 'media'; providerId: string; model: string; op: 'image' | 'speech'; params?: Record<string, unknown> } // an OpenAI-compatible media endpoint (images / audio speech)
+  | { type: 'mcp'; server: string; tool: string; params?: Record<string, unknown> } // one MCP tool; the brief goes in `promptKey`
+  | { type: 'command'; command: string }; // a local command; {brief} {input} {output} are filled in (shell-quoted)
+export interface Attendant {
+  id: string; // [a-z][a-z0-9_-]*
+  name: string;
+  kind: AttendantKind;
+  /** one line: what it does, shown to the officials in the roster */
+  duty: string;
+  /** the SKILL text: how to do the job, what to return (model backend: the system prompt) */
+  skill: string;
+  backend: AttendantBackend;
+  /** mcp backend: the argument that takes the brief (default 'prompt') */
+  promptKey?: string;
+  /** rough cost per dispatch in USD (media / mcp / command backends; model backends are metered by tokens) */
+  estimateUsd?: number;
+  enabled: boolean;
+  /** shipped with Edict (edits are kept as overrides, 恢复内置 clears them) */
+  builtIn?: boolean;
+  /** a built-in the emperor edited */
+  overridden?: boolean;
+}
+export interface AttendantSettings {
+  /** attendants the emperor added */
+  custom: Attendant[];
+  /** built-ins the emperor edited or switched off (partial, by id) */
+  builtin: Record<string, Partial<Attendant>>;
+}
+/** One dispatch of an attendant by an official. */
+export interface AttendantRun {
+  id: string;
+  attendantId: string;
+  name: string;
+  kind: AttendantKind;
+  backend: AttendantBackend['type'];
+  agentId: AgentId;
+  nodeId?: string;
+  brief: string;
+  status: 'running' | 'done' | 'failed';
+  startedAt: number;
+  endedAt?: number;
+  /** text result (model / mcp / command stdout), truncated */
+  output?: string;
+  /** file written into the workspace (media / compose, or a model result saved with `output`) */
+  file?: string;
+  bytes?: number;
+  costUsd?: number;
+  error?: string;
+}
+export interface AttendantTestResult {
+  ok: boolean;
+  message: string;
+  /** text backends: the sample answer */
+  output?: string;
+  /** media backends: bytes produced */
+  bytes?: number;
+  ms: number;
 }
 
 // ───────────── 定时旨意 (2.1) ─────────────
@@ -495,7 +564,7 @@ export interface Activity {
 export type ApprovalKind = 'action' | 'write_task' | 'escalate' | 'loop' | 'question' | 'worktree' | 'search_setup' | 'sandbox' | 'web_domain' | 'schedule' | 'attempt' | 'guest' | 'grill';
 
 /**
- * 细问: before planning, the official who plans asks the emperor in rounds. Each round puts every
+ * 细问 (grill-me): before planning, the official who plans asks the emperor in rounds. Each round puts every
  * question whose prerequisites are settled, each with a recommended answer, plus the facts it looked up itself
  * (used only once the emperor confirms them). It ends with 问答纪要 the emperor confirms, or when he says stop.
  */
@@ -798,7 +867,7 @@ export interface Session {
 }
 
 export interface MemorialStage {
-  key: 'edict' | 'grill' | 'zhongshu' | 'menxia' | 'ministries' | 'questions' | 'skills' | 'requirements' | 'attempts' | 'report';
+  key: 'edict' | 'grill' | 'zhongshu' | 'menxia' | 'ministries' | 'questions' | 'skills' | 'requirements' | 'attempts' | 'attendants' | 'report';
   label: string;
   at?: number;
   items: string[];
@@ -841,7 +910,7 @@ export interface AuditEntry {
   hash: string;
 }
 
-export type Protocol = 'openai-chat' | 'anthropic-messages' | 'openai-responses';
+export type Protocol = 'openai-chat' | 'anthropic-messages' | 'openai-responses' | 'claude-cli' | 'codex-cli';
 
 export interface ModelInfo {
   id: string;
@@ -854,6 +923,8 @@ export interface ModelInfo {
   reasoning?: ReasoningConfig; // 思考程度配置（见 shared/reasoning.ts）
   /** 回答参数: sent with every request to this model (a field left out is not sent) */
   sampling?: SamplingParams;
+  /** 看图: the model takes images in messages (absent = guessed from the model id) */
+  vision?: boolean;
 }
 
 /** 回答参数 (temperature, Top P, frequency / presence penalty). A field that is absent is not sent. */
@@ -908,6 +979,12 @@ export interface ProviderConfig {
   enabled: boolean;
   /** 模型服务 page: show the per-model price fields; absent = shown only when some price is filled in */
   showPrices?: boolean;
+  /**
+   * 办完关模型 (local services only, loopback base_url): once the edicts that used this service are done and nothing
+   * else is working, end the processes whose command line contains one of these texts. The service starts the
+   * model again on the next request (the local model switcher does).
+   */
+  stopWhenDone?: { enabled: boolean; processes: string[] };
 }
 
 export type PermissionMode = 'readonly' | 'ask' | 'auto-edit' | 'auto';
@@ -975,14 +1052,14 @@ export interface Settings {
   lastWorkspace: string | null;
   ceremonyShownOn?: string; // yyyy-mm-dd
   composerHidden: boolean;
-  /** the 旨意 pane on the right of the workbench is collapsed to a thin bar */
-  agentPaneHidden?: boolean;
   composerEffort?: string;
   defaultDesign?: string; // design id preselected in the composer
   previewAllowNetwork?: boolean; // HTML 预览可加载外部网络资源（默认仅本地） // last 思考程度 slider value ('default' | 'top' | level)
   language: 'zh';
   /** ask before each write subtask starts, unless permissionMode is auto */
   confirmWriteTasks: boolean;
+  /** slim: under 自动编辑, an edict in its own worktree runs non-high-risk commands without asking (default on) */
+  worktreeAutoCommands?: boolean;
   /** after a restart, resume interrupted nodes that had no side effects instead of blocking */
   autoResumeSafe: boolean;
   /** wall-clock limit per node, minutes (0 = none) */
@@ -1021,6 +1098,8 @@ export interface Settings {
   sandbox: SandboxSettings;
   /** 需求说明与对照检查, per tier; maxSupplement = rounds of make-up subtasks for unmet requirements */
   requirementCheck: { lite: boolean; full: boolean; maxSupplement: number };
+  /** 执事 · 能力库 (2.2): attendants the officials can dispatch */
+  attendants?: AttendantSettings;
 }
 
 export type NotifyPref = 'all' | 'attention' | 'off';

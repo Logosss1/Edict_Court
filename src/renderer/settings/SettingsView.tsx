@@ -2,21 +2,17 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useStore, openSettings, type SettingsSection } from '../store';
 import { Icon } from '../common/Icon';
-import { SETTINGS_GROUPS, SECTIONS } from './sections';
+import { SETTINGS_GROUPS, SECTIONS, PAGE_OF } from './sections';
 import { AppearancePage } from './pages/Appearance';
 import { StoragePage } from './pages/Storage';
 import { ProvidersPage } from './pages/Providers';
 import { RoutingPage } from './pages/Routing';
 import { RunPolicyPage } from './pages/RunPolicy';
 import { PermissionsPage } from './pages/Permissions';
-import { CanonPage } from './pages/Canon';
 import { McpPage } from './pages/Mcp';
 import { WebPage } from './pages/Web';
-import { SkillsPage } from './pages/Skills';
-import { LspPage } from './pages/Lsp';
-import { GuestsPage } from './pages/Guests';
-import { AcpPage } from './pages/Acp';
 import { WorktreesPage } from './pages/Worktrees';
+import { GuestsPage } from './pages/Guests';
 import { AuditPanel } from '../panels/Audit';
 import { Help } from '../panels/Help';
 import './settings.css';
@@ -33,23 +29,12 @@ function loadSeen(): string[] {
 }
 
 function pageFor(id: SettingsSection): ReactNode {
-  switch (id) {
-    case 'appearance': return <AppearancePage />;
-    case 'storage': return <StoragePage />;
-    case 'providers': return <ProvidersPage />;
-    case 'routing': return <RoutingPage />;
-    case 'runtime': return <RunPolicyPage />;
-    case 'permissions': return <PermissionsPage />;
-    case 'canon': return <CanonPage />;
-    case 'web': return <WebPage />;
-    case 'mcp': return <McpPage />;
-    case 'skills': return <SkillsPage />;
-    case 'lsp': return <LspPage />;
-    case 'guests': return <GuestsPage />;
-    case 'acp': return <AcpPage />;
-    case 'worktrees': return <WorktreesPage />;
+  switch (PAGE_OF[id] ?? 'providers') {
+    case 'providers': return <><ProvidersPage /><RoutingPage /></>;
+    case 'permissions': return <><PermissionsPage /><RunPolicyPage /><WorktreesPage /></>;
     case 'audit': return <AuditPanel />;
     case 'help': return <Help />;
+    default: return <><GuestsPage /><McpPage /><WebPage /><AppearancePage /><StoragePage /></>;
   }
 }
 
@@ -76,7 +61,7 @@ export function SettingsView() {
     return null;
   };
   const item = (x: (typeof SECTIONS)[number]) => (
-    <button key={x.id} className={`sn-i ${section === x.id ? 'on' : ''}`} onClick={() => openSettings(x.id)} data-testid={`sn-${x.id}`}>
+    <button key={x.id} className={`sn-i ${PAGE_OF[section] === x.id ? 'on' : ''}`} onClick={() => openSettings(x.id)} data-testid={`sn-${x.id}`}>
       <Icon name={x.icon} size={14} />
       <span className="ellipsis">{x.label}</span>
       {badge(x.id, x.isNew)}
@@ -104,7 +89,7 @@ export function SettingsView() {
           ))
         )}
       </nav>
-      <div className="setc-main" key={section}>
+      <div className="setc-main" key={PAGE_OF[section] ?? section}>
         {pageFor(section)}
       </div>
     </div>

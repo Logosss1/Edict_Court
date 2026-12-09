@@ -8,7 +8,7 @@ import { openWorktreeDialog } from './WorktreeDialog';
 import type { WorktreeInfo } from '../../shared/types';
 
 const STATUS: Record<string, string> = { active: '', merged: '已合并', kept: '已保留分支', discarded: '已丢弃' };
-const STATE: Record<string, string> = { Done: '待合并', Cancelled: '已取消 · 待处理', Blocked: '阻塞', PendingConfirm: '待御批', Review: '审议中', Doing: '执行中' };
+const STATE: Record<string, string> = { Done: '待合并', Cancelled: '已取消 · 待处理', Blocked: '阻塞', PendingConfirm: '待验收', Review: '审议中', Doing: '执行中' };
 
 export function useWorktrees() {
   const ws = useStore((s) => s.workspace);
@@ -24,7 +24,7 @@ export function useWorktrees() {
 export function WorktreeList({ compact }: { compact?: boolean }) {
   const { list, reload } = useWorktrees();
   if (!list) return null;
-  if (!list.repoRoot) return <div className="muted small wt-empty">当前文件夹不是 Git 仓库：旨意直接在工作区里办，同一工作区的旨意依次执行。</div>;
+  if (!list.repoRoot) return <div className="muted small wt-empty">当前文件夹不是 Git 仓库：任务直接在工作区里办，同一工作区的任务依次执行。</div>;
   const create = async () => {
     const branch = await askText('新建工作树：分支名', { placeholder: '例如 try-vite7（不存在会从当前提交新建）' });
     if (!branch?.trim()) return;
@@ -32,7 +32,7 @@ export function WorktreeList({ compact }: { compact?: boolean }) {
       const w = await call<WorktreeInfo>('worktreeCreate', { branch: branch.trim() });
       toast(`已建立工作树 ${w.branch ?? ''}`, 'success');
       reload();
-      if (await askConfirm('打开为工作区？', `${w.path}\n\n打开后编辑器、终端和新旨意都在这个工作树里。`, { ok: '打开' })) await call('worktreeOpen', w.path);
+      if (await askConfirm('打开为工作区？', `${w.path}\n\n打开后编辑器、终端和新任务都在这个工作树里。`, { ok: '打开' })) await call('worktreeOpen', w.path);
     } catch (e) {
       toast((e as Error).message, 'error');
     }
@@ -63,8 +63,8 @@ export function WorktreeList({ compact }: { compact?: boolean }) {
             <span className="muted small ellipsis wt-note">{w.current ? '当前' : note}{!w.exists ? '（目录已不存在）' : ''}</span>
             {!w.current && state && <span className="muted small wt-state">· {state}</span>}
             <span className="wt-acts">
-              {w.kind === 'edict' && w.taskId && <button className="icon-btn" title="查看旨意" onClick={() => selectTask(w.taskId!)}><Icon name="scroll" size={12} /></button>}
-              {w.kind === 'edict' && w.taskId && (w.taskState === 'Done' || w.taskState === 'Cancelled') && <button className="icon-btn" title="结案处理：合并 / 保留分支 / 丢弃" onClick={() => openWorktreeDialog(w.taskId!)} data-testid="wt-finish"><Icon name="merge" size={12} /></button>}
+              {w.kind === 'edict' && w.taskId && <button className="icon-btn" title="查看任务" onClick={() => selectTask(w.taskId!)}><Icon name="scroll" size={12} /></button>}
+              {w.kind === 'edict' && w.taskId && (w.taskState === 'Done' || w.taskState === 'Cancelled') && <button className="icon-btn" title="完成处理：合并 / 保留分支 / 丢弃" onClick={() => openWorktreeDialog(w.taskId!)} data-testid="wt-finish"><Icon name="merge" size={12} /></button>}
               {!w.current && w.exists && <button className="icon-btn" title="打开为工作区" onClick={() => call('worktreeOpen', w.path).catch((e: Error) => toast(e.message, 'error'))} data-testid="wt-open"><Icon name="external" size={12} /></button>}
               {!w.main && !w.current && w.kind !== 'edict' && <button className="icon-btn" title="移除工作树" onClick={() => void remove(w)} data-testid="wt-remove"><Icon name="trash" size={12} /></button>}
             </span>

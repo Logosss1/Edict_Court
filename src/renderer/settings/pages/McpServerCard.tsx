@@ -21,7 +21,7 @@ export const STATUS: Record<McpServerState['status'], { label: string; tone: Ton
   stopped: { label: '已停止', tone: 'off' },
 };
 const RISK: Record<McpRisk, string> = { read: '只读', write: '有副作用', high: '高风险' };
-/** 「指定官员…」 starts from the officials that do hands-on work. */
+/** 「指定Agent…」 starts from the officials that do hands-on work. */
 const DEFAULT_SOME: AgentId[] = ['solo', 'hubu', 'libu', 'bingbu', 'xingbu', 'gongbu'];
 
 /** How a tool behaves when an official calls it (the permission mode can still tighten or loosen 先问我). */
@@ -96,7 +96,7 @@ export function McpServerCard({ s, onRemove }: { s: McpServerState; onRemove: (n
   if (loggedIn && !has('logout')) items.push({ key: 'logout', label: '退出登录', icon: 'lock', run: () => void logout() });
   if (s.auth && !loggedIn && s.status !== 'needs_auth') items.push({ key: 'login', label: '登录', icon: 'key', run: () => void login() });
   if (!has('logs')) items.push({ key: 'logs', label: part === 'logs' ? '收起日志' : `查看日志（${s.logs.length}）`, icon: 'list', run: () => toggle('logs') });
-  if (s.policy.enabled && s.status !== 'untrusted') items.push({ key: 'disable', label: '停用（官员不可用）', icon: 'pause', run: () => void call('mcpSetServerPolicy', s.name, { enabled: false }).catch(fail) });
+  if (s.policy.enabled && s.status !== 'untrusted') items.push({ key: 'disable', label: '停用（Agent不可用）', icon: 'pause', run: () => void call('mcpSetServerPolicy', s.name, { enabled: false }).catch(fail) });
   if (!has('rm')) items.push({ key: 'rm', label: '移除…', icon: 'trash', danger: true, run: () => onRemove(s.name) });
 
   return (
@@ -117,14 +117,14 @@ export function McpServerCard({ s, onRemove }: { s: McpServerState; onRemove: (n
             {s.capabilities?.resources && <span><b>{s.resourceCount ?? s.resources?.length ?? 0}</b> 个资源</span>}
             {s.capabilities?.prompts && <span><b>{s.prompts?.length ?? 0}</b> 个提示词</span>}
             {s.tools.length > 0 && <span>{(['direct', 'ask', 'off'] as ToolUse[]).filter((u) => uses[u]).map((u) => `${USE_LABEL[u]} ${uses[u]}`).join(' · ')}</span>}
-            {s.policy.agents !== 'all' && <span>授予 {s.policy.agents.length} 位官员</span>}
+            {s.policy.agents !== 'all' && <span>授予 {s.policy.agents.length} 位Agent</span>}
           </>
         )}
         {s.status === 'starting' && <span>正在连接…</span>}
         {s.status === 'needs_auth' && <span>登录后才能列出工具</span>}
         {s.status === 'error' && <span>连接失败，可查看日志或重启</span>}
         {s.status === 'untrusted' && <span>新的本地命令：核对无误后再信任，它会以你的身份在本机运行</span>}
-        {s.status === 'disabled' && <span>已停用：官员看不到它的工具</span>}
+        {s.status === 'disabled' && <span>已停用：Agent看不到它的工具</span>}
         {s.status === 'stopped' && <span>已{verb.stop}{s.tools.length ? ` · 上次 ${s.tools.length} 个工具` : ''}</span>}
       </div>
       <div className="line" title={s.target}>
@@ -198,8 +198,8 @@ function ToolsPart({ s }: { s: McpServerState }) {
         <span className="mp-x-gap" />
         <span>授予</span>
         <select className="input sm" value={agents === 'all' ? 'all' : 'some'} onChange={(e) => setAgents(e.target.value === 'all' ? 'all' : DEFAULT_SOME)}>
-          <option value="all">全体官员</option>
-          <option value="some">指定官员…</option>
+          <option value="all">全体Agent</option>
+          <option value="some">指定Agent…</option>
         </select>
       </div>
       {agents !== 'all' && (
@@ -213,7 +213,7 @@ function ToolsPart({ s }: { s: McpServerState }) {
       )}
       <table className="tbl2 mp-tools">
         <thead>
-          <tr><th>工具</th><th>风险</th><th>官员调用时</th></tr>
+          <tr><th>工具</th><th>风险</th><th>Agent调用时</th></tr>
         </thead>
         <tbody>
           {s.tools.map((t) => {
@@ -225,7 +225,7 @@ function ToolsPart({ s }: { s: McpServerState }) {
                   {t.annotations?.readOnlyHint && <span className="mp-hint">服务声明只读</span>}
                   {t.annotations?.destructiveHint && <span className="mp-hint bad">服务声明有破坏性</span>}
                   {t.description && <div className="desc ellipsis" title={t.description}>{t.description}</div>}
-                  <div className="exp ellipsis" title="官员看到的工具名">{t.exposed}</div>
+                  <div className="exp ellipsis" title="Agent看到的工具名">{t.exposed}</div>
                 </td>
                 <td>
                   <select className="input sm" value={t.policy.risk} onChange={(e) => setTool(t, { risk: e.target.value as McpRisk })} aria-label={`${t.name} 风险`}>
@@ -238,7 +238,7 @@ function ToolsPart({ s }: { s: McpServerState }) {
                       const no = x === 'direct' && t.policy.risk === 'high';
                       return (
                         <button key={x} role="radio" aria-checked={u === x} className={`${u === x ? 'on' : ''} ${x}`} disabled={no} onClick={() => setUse(t, x)}
-                          {...tip(USE_LABEL[x], no ? '高风险工具每次都要你确认' : x === 'direct' ? (t.policy.risk === 'read' ? '只读工具直接执行' : '不再询问，直接执行') : x === 'ask' ? (t.policy.risk === 'high' ? '每次调用都要你确认' : t.policy.risk === 'read' ? '改按「有副作用」处理，调用前先问你' : '调用前先问你（全自动模式下直接执行）') : '官员看不到这个工具', undefined, 'above')}>
+                          {...tip(USE_LABEL[x], no ? '高风险工具每次都要你确认' : x === 'direct' ? (t.policy.risk === 'read' ? '只读工具直接执行' : '不再询问，直接执行') : x === 'ask' ? (t.policy.risk === 'high' ? '每次调用都要你确认' : t.policy.risk === 'read' ? '改按「有副作用」处理，调用前先问你' : '调用前先问你（全自动模式下直接执行）') : 'Agent看不到这个工具', undefined, 'above')}>
                           {x === 'ask' && t.policy.risk === 'high' ? '每次确认' : USE_LABEL[x]}
                         </button>
                       );
@@ -250,7 +250,7 @@ function ToolsPart({ s }: { s: McpServerState }) {
           })}
         </tbody>
       </table>
-      <div className="mp-foot muted">「只读」工具直接执行；「有副作用」默认先问你（全自动模式下直接执行）；「高风险」每次都要你确认；只读权限模式下只能用只读工具。规划、审议类官员只拿到只读工具。每次调用都写入审计（只记参数名）。</div>
+      <div className="mp-foot muted">「只读」工具直接执行；「有副作用」默认先问你（全自动模式下直接执行）；「高风险」每次都要你确认；只读权限模式下只能用只读工具。规划、审议类Agent只拿到只读工具。每次调用都写入审计（只记参数名）。</div>
     </div>
   );
 }
@@ -279,7 +279,7 @@ function ResourcesPart({ s }: { s: McpServerState }) {
   };
   const copyRef = (uri: string) => {
     const tok = mcpRefToken(s.name, uri);
-    void navigator.clipboard.writeText(tok).then(() => toast(`已复制 ${tok}，粘贴到下旨框即可引用`, 'success'), () => toast(tok, 'info'));
+    void navigator.clipboard.writeText(tok).then(() => toast(`已复制 ${tok}，粘贴到开始框即可引用`, 'success'), () => toast(tok, 'info'));
   };
   const templates = s.resourceTemplates ?? [];
   return (
@@ -296,7 +296,7 @@ function ResourcesPart({ s }: { s: McpServerState }) {
                 <code className="ellipsis" title={r.uri}>{r.uri}</code>
                 {r.mimeType && <span className="ttag">{r.mimeType}</span>}
                 <span className="mp-sp" />
-                <button className="link" onClick={() => copyRef(r.uri)} {...tip('复制引用', `下旨时贴上 ${mcpRefToken(s.name, r.uri)}，内容会附给官员`, undefined, 'above')}>引用</button>
+                <button className="link" onClick={() => copyRef(r.uri)} {...tip('复制引用', `开始时贴上 ${mcpRefToken(s.name, r.uri)}，内容会附给Agent`, undefined, 'above')}>引用</button>
                 <button className="btn sm" onClick={() => void view(r.uri)} data-testid="mcp-res-view">{preview?.uri === r.uri ? '收起' : '查看'}</button>
               </div>
               {preview?.uri === r.uri && (
@@ -338,7 +338,7 @@ function ResourcesPart({ s }: { s: McpServerState }) {
           ))}
         </div>
       )}
-      <div className="mp-foot muted">下旨时在输入框里输入 <kbd>@</kbd> 引用资源（内容会附在旨意后交给官员），在空行开头输入 <kbd>/</kbd> 调出提示词。</div>
+      <div className="mp-foot muted">开始时在输入框里输入 <kbd>@</kbd> 引用资源（内容会附在任务后交给Agent），在空行开头输入 <kbd>/</kbd> 调出提示词。</div>
     </div>
   );
 }

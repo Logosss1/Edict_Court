@@ -106,7 +106,7 @@ export async function flowStep(rt: Runtime, t: Task): Promise<boolean> {
   const d = spec(t);
   const r = run(t);
   if (t.state === 'PendingConfirm') {
-    if (!t.gate) rt.setGate(t, { kind: 'final', message: '请御览回奏与改动：准奏则结案，封驳则发回返工' });
+    if (!t.gate) rt.setGate(t, { kind: 'final', message: '请查看汇报与改动：验收并合并，或打回返工' });
     return false;
   }
   if (lateRework(rt, t)) return true;
@@ -179,8 +179,8 @@ async function finish(rt: Runtime, t: Task): Promise<boolean> {
   const unmet = d.steps.some((x) => x.type === 'check') ? unmetRequirements(t) : [];
   if (d.policies.finalGate || unmet.length) {
     if (!moveTo(rt, t, 'Review', '流程完成，汇总待审')) return false;
-    rt.transition(t, 'PendingConfirm', 'system', unmet.length ? '需求未全部满足，回奏待皇上御批' : '回奏待皇上御批');
-    rt.setGate(t, { kind: 'final', message: unmet.length ? `成果存疑：需求未满足：${unmetText(unmet)}。请御览回奏与改动：准奏则结案，封驳则发回返工` : '请御览回奏与改动：准奏则结案，封驳则发回返工' });
+    rt.transition(t, 'PendingConfirm', 'system', unmet.length ? '需求未全部满足，汇报待验收' : '汇报待验收');
+    rt.setGate(t, { kind: 'final', message: unmet.length ? `成果存疑：需求未满足：${unmetText(unmet)}。请查看汇报与改动：验收并合并，或打回返工` : '请查看汇报与改动：验收并合并，或打回返工' });
     return false;
   }
   if (t.state !== 'Doing' && t.state !== 'Review') moveTo(rt, t, 'Review', '流程完成');

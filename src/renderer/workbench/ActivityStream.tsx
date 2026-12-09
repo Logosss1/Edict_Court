@@ -61,7 +61,7 @@ export function ActivityStream({ taskId, compact, includeGlobal, agentFilter, li
       data-testid="activity-stream"
     >
       {header}
-      {!items.length && <div className="muted pad small">暂无活动。下旨后，这里实时显示每位官员的思考、工具调用、结果与状态流转。</div>}
+      {!items.length && <div className="muted pad small">暂无活动。开始后，这里实时显示每位Agent的思考、工具调用、结果与状态流转。</div>}
       {rows.map((r) => r.el)}
       {footer}
     </div>
@@ -188,7 +188,7 @@ function JsonOutput({ j, raw }: { j: Record<string, unknown>; raw: string }) {
   const [open, setOpen] = useState(false);
   const subs = Array.isArray(j.subtasks) ? j.subtasks.length : 0;
   const orders = Array.isArray(j.orders) ? j.orders.length : 0;
-  const head = subs ? `拟定方案：${subs} 个子任务` : j.verdict ? `审议结论：${j.verdict === 'approve' ? '准奏' : j.verdict === 'reject' ? '封驳' : String(j.verdict)}` : orders ? `执行令：${orders} 条` : j.status ? `结论：${({ done: '完成', partial: '部分完成', failed: '失败' } as Record<string, string>)[String(j.status)] ?? String(j.status)}` : '结构化输出';
+  const head = subs ? `拟定方案：${subs} 个子任务` : j.verdict ? `审议结论：${j.verdict === 'approve' ? '批准' : j.verdict === 'reject' ? '打回' : String(j.verdict)}` : orders ? `执行令：${orders} 条` : j.status ? `结论：${({ done: '完成', partial: '部分完成', failed: '失败' } as Record<string, string>)[String(j.status)] ?? String(j.status)}` : '结构化输出';
   const text = String(j.summary ?? j.comment ?? j.reason ?? j.note ?? '');
   return (
     <div className="json-out" data-testid="json-out">
@@ -260,7 +260,7 @@ function PreviewAct({ a, who, time }: { a: Activity; who: React.ReactNode; time:
           <div className="small">控制台错误 {errors.length}{d.failed?.length ? ` · 资源失败 ${d.failed.length}` : ''}{d.blocked?.length ? ` · 已拦截外部请求 ${d.blocked.length}` : ''}</div>
           {errors.slice(0, 4).map((c, i) => <div key={i} className="small pv-err">✖ {c.step ? <span className="muted">[第 {c.step} 步] </span> : null}{c.message}</div>)}
           {rel && wsUrl && <button className="btn sm" onClick={() => openPreview(rel)}><Icon name="globe" size={12} /> 打开预览</button>}
-          {rel && !wsUrl && d.url?.startsWith('preview://wt-') && <div className="muted small">在旨意自己的工作树里预览；合并后可在工作区打开</div>}
+          {rel && !wsUrl && d.url?.startsWith('preview://wt-') && <div className="muted small">在任务自己的工作树里预览；合并后可在工作区打开</div>}
         </div>
       </div>
       {!!d.steps?.length && <PreviewSteps steps={d.steps} />}

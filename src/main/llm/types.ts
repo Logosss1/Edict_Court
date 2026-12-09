@@ -14,6 +14,13 @@ export interface LlmMessage {
   toolCallId?: string;
   toolName?: string;
   reasoning?: string;
+  /** 看图 (2.2): images attached to a user / tool message (sent only to models that take them) */
+  images?: LlmImage[];
+}
+
+export interface LlmImage {
+  mime: string; // image/png, image/jpeg, image/webp, image/gif
+  data: string; // base64
 }
 
 export interface ToolSpec {

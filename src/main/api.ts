@@ -1,5 +1,6 @@
 // Whitelisted API surface exposed to the renderer through a single IPC channel.
 import { dialog, shell, type BrowserWindow } from 'electron';
+import { execFile } from 'node:child_process';
 import type { AgentId, Plan, ProviderConfig, Settings, Tier, ModelRef } from '../shared/types';
 import type { Runtime } from './runtime/runtime';
 import { previewUrlFor, isAllowedPreviewUrl } from './services/preview';
@@ -13,7 +14,6 @@ import { parseMcpConfig } from './mcp/manager';
 import type { McpServerPolicy, McpToolPolicy, CollabDesign } from '../shared/types';
 import { validateDesign } from '../shared/design';
 import { builtinDeclarative } from './runtime/designs';
-import type { ScheduleDraft } from './runtime/scheduler';
 import fs from 'node:fs';
 import path from 'node:path';
 import { gitStatus, gitShowHead, gitStage, gitUnstage, gitCommit, gitLog, gitInit } from './services/git';
@@ -33,6 +33,7 @@ import type { GuestConfig, LaneSpec, MinistryId } from '../shared/types';
 import { attemptDiff, chooseAttempt, estimateLanes } from './runtime/attemptRun';
 import { giveOralOrder } from './runtime/oral';
 import { answerGrill, answerGrillLate } from './runtime/grill';
+import { autoDetectProviders, loginShellEnv } from './runtime/autoDetect';
 
 /** Editor-side LSP calls: a missing / disabled server is a normal answer (with install hints), not an error. */
 async function lspSoft<T>(fn: () => Promise<T>): Promise<{ ok: true; result: T } | { ok: false; reason: string; message: string; candidates: { id: string; name: string; hint: string; homepage: string; note?: string }[] }> {
@@ -69,7 +70,23 @@ export function buildApi(rt: Runtime, terminals: TerminalManager, host: ApiHost)
     retryNode: (id: string, nodeId: string) => retryNode(rt, id, nodeId),
     retryNodeWithModel: (id: string, nodeId: string, ref: ModelRef) => retryNodeWithModel(rt, id, nodeId, ref),
     unblock: (id: string) => unblock(rt, id),
-    decideGate: (id: string, d: { approve: boolean; comment?: string; plan?: Plan; reworkTargets?: string[]; unlimited?: boolean }) => decideGate(rt, id, d),
+    decideGate: async (id: string, d: { approve: boolean; comment?: string; plan?: Plan; reworkTargets?: string[]; unlimited?: boolean; merge?: boolean }) => {
+      const r = await decideGate(rt, id, d);
+      // 验收并合并: one click signs off the edict and merges its worktree (no second card)
+      if (d.approve && d.merge) {
+        for (let i = 0; i < 100; i++) {
+          const t = rt.tasks.get(id);
+          if (!t || t.worktree?.status !== 'active') break;
+          if (t.state === 'Done') {
+            const m = await worktreeFinish(rt, id, 'merge');
+            if (!m.ok) rt.toast('warn', m.message);
+            break;
+          }
+          await new Promise((res) => setTimeout(res, 100));
+        }
+      }
+      return r;
+    },
     decideApproval: (id: string, approve: boolean, choice?: string, comment?: string) => rt.decideApproval(id, approve, 'emperor', choice, comment),
     removeAllowRule: (root: string, key: string) => rt.removeAllowRule(root, key),
     removeTaskAllowRule: (taskId: string, key: string) => rt.removeTaskAllowRule(taskId, key),
@@ -142,12 +159,19 @@ export function buildApi(rt: Runtime, terminals: TerminalManager, host: ApiHost)
     removeGuest: (id: string) => removeGuest(rt, id),
     setGuestDefaults: (patch: { deptDefault?: Partial<Record<MinistryId, string | null>>; attemptsInLite?: boolean }) => setGuestDefaults(rt, patch),
     testGuest: (id: string) => testGuest(rt, id),
+    // ── 执事 · 能力库 (2.2)
     // ── 排班 / 比试 (2.1)
     estimateLanes: (dept: string, lanes: LaneSpec[]) => estimateLanes(rt, dept, lanes),
     chooseAttempt: (taskId: string, laneId: string | null, o?: { keepOthers?: boolean; attemptsId?: string; comment?: string }) => chooseAttempt(rt, taskId, laneId, o),
     attemptDiff: (taskId: string, laneId: string) => attemptDiff(rt, taskId, laneId),
     setAgentModel: (agentId: AgentId, ref: ModelRef | null) => rt.setAgentModel(agentId, ref),
     upsertProvider: (cfg: ProviderConfig, apiKey?: string | null) => rt.upsertProvider(cfg, apiKey),
+    // 零配置: look for API keys in the shell environment and a local Ollama / LM Studio
+    autoDetectProviders: async () => ({
+      ...(await autoDetectProviders(rt, await loginShellEnv(), rt.opts.fetchImpl, { force: true })),
+      // installed outside agents (Claude Code / Codex / Gemini CLI over ACP): they use their own login, no key here
+      agents: guestStatuses(rt).filter((g) => g.builtIn && g.found).map((g) => g.name),
+    }),
     deleteProvider: (id: string) => rt.deleteProvider(id),
     testProvider: (id: string, model: string) => rt.testProvider(id, model),
     probeProvider: (id: string, model: string, level?: string) => rt.probeProvider(id, model, level),
@@ -193,11 +217,6 @@ export function buildApi(rt: Runtime, terminals: TerminalManager, host: ApiHost)
     designTemplate: (tier: 'lite' | 'full') => ({ ...builtinDeclarative(tier, rt.settings), id: '', native: undefined }),
 
     // ── 定时旨意
-    scheduleList: () => rt.schedules.all(),
-    scheduleSave: (d: ScheduleDraft) => rt.schedules.upsert(d),
-    scheduleSetEnabled: (id: string, on: boolean) => rt.schedules.setEnabled(id, on),
-    scheduleDelete: (id: string) => rt.schedules.remove(id),
-    scheduleRunNow: (id: string) => rt.schedules.runNow(id),
 
     // ── MCP
     mcpList: () => rt.mcp.list(),
@@ -358,6 +377,15 @@ export function buildApi(rt: Runtime, terminals: TerminalManager, host: ApiHost)
       if (/^https?:\/\//.test(url)) void shell.openExternal(url);
     },
     revealInFinder: (p: string) => shell.showItemInFolder(ws().resolve(p)),
+    // 外部编辑器: open a task's worktree (or the workspace) in Cursor / VS Code / Zed, whichever is installed
+    openInEditor: async (taskId?: string) => {
+      const t = taskId ? rt.tasks.get(taskId) : undefined;
+      const dir = t?.worktree?.status === 'active' ? t.worktree.path : ws().root;
+      const tryApp = (app: string) => new Promise<boolean>((res) => execFile('open', ['-a', app, dir], (err) => res(!err)));
+      for (const app of ['Cursor', 'Visual Studio Code', 'Zed']) if (await tryApp(app)) return app;
+      await shell.openPath(dir);
+      return 'Finder';
+    },
     // ── HTML 预览
     previewUrl: (p?: string) => {
       const w = ws();

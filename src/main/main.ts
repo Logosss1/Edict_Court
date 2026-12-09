@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { Runtime } from './runtime/runtime';
 import { SafeStorageSecrets } from './secrets';
 import { installOrchestrator, resumeAll } from './runtime/orchestrator';
+import { autoDetectProviders, loginShellEnv } from './runtime/autoDetect';
 import { loadSkills } from './runtime/extras';
 import { buildApi } from './api';
 import { installPreview, hardenContents, previewPage } from './previewHost';
@@ -115,42 +116,28 @@ function buildMenu() {
     ] },
     { label: '视图', submenu: [
       { label: '切换 工作台 / 朝堂', accelerator: 'CmdOrCtrl+J', click: cmd('toggle-mode') },
-      { label: '显示/隐藏 下旨输入框', accelerator: 'CmdOrCtrl+L', click: cmd('toggle-composer') },
-      { label: '聚焦 下旨输入框', accelerator: 'CmdOrCtrl+I', click: cmd('focus-composer') },
+      { label: '显示/隐藏 输入框', accelerator: 'CmdOrCtrl+L', click: cmd('toggle-composer') },
+      { label: '聚焦 输入框', accelerator: 'CmdOrCtrl+I', click: cmd('focus-composer') },
       { label: '命令面板', accelerator: 'CmdOrCtrl+Shift+P', click: cmd('command-palette') },
       { label: '显示/隐藏 终端', accelerator: 'Ctrl+`', click: cmd('toggle-terminal') },
       { label: '显示/隐藏 侧栏', accelerator: 'CmdOrCtrl+B', click: cmd('toggle-sidebar') },
-      { label: '显示/收起 旨意面板', accelerator: 'CmdOrCtrl+Alt+B', click: cmd('toggle-agent-pane') },
       { type: 'separator' },
       { role: 'resetZoom', label: '实际大小' }, { role: 'zoomIn', label: '放大' }, { role: 'zoomOut', label: '缩小' },
       { type: 'separator' },
       { role: 'togglefullscreen', label: '全屏' },
       ...(app.isPackaged ? [] : [{ role: 'reload' as const }, { role: 'toggleDevTools' as const }]),
     ] },
-    { label: '军机处', submenu: [
-      { label: '旨意看板', accelerator: 'CmdOrCtrl+Shift+K', click: cmd('open-panel', 'kanban') },
-      { label: '省部调度', click: cmd('open-panel', 'monitor') },
-      { label: '奏折阁', click: cmd('open-panel', 'memorials') },
-      { label: '旨库', click: cmd('open-panel', 'templates') },
-      { label: '官员总览', click: cmd('open-panel', 'officials') },
-      { label: '天下要闻', click: cmd('open-panel', 'news') },
-      { label: '协同设计', click: cmd('open-panel', 'designs') },
-      { label: '小任务 Sessions', click: cmd('open-panel', 'sessions') },
-      { label: '朝堂议政', click: cmd('open-panel', 'debate') },
+    { label: '任务', submenu: [
+      { label: '任务', accelerator: 'CmdOrCtrl+Shift+K', click: cmd('open-panel', 'kanban') },
+      { label: '历史', click: cmd('open-panel', 'memorials') },
       { label: '审计日志', click: cmd('open-panel', 'audit') },
     ] },
     { label: '设置', submenu: [
-      { label: '模型服务', click: cmd('open-settings', 'providers') },
-      { label: '官员模型与路由', click: cmd('open-settings', 'routing') },
-      { label: '权限与审批', click: cmd('open-settings', 'permissions') },
-      { label: '典章', click: cmd('open-settings', 'canon') },
-      { label: '连接服务（MCP）', click: cmd('open-settings', 'mcp') },
-      { label: '技能', click: cmd('open-settings', 'skills') },
-      { label: '语言服务（LSP）', click: cmd('open-settings', 'lsp') },
-      { type: 'separator' },
-      { label: '全部设置…', click: cmd('open-settings') },
+      { label: '模型', click: cmd('open-settings', 'providers') },
+      { label: '权限与运行', click: cmd('open-settings', 'permissions') },
+      { label: '高级（外部智能体、MCP、联网、外观、存储）', click: cmd('open-settings', 'advanced') },
     ] },
-    { label: '朝堂', submenu: [
+    { label: '朝堂（可选视图）', submenu: [
       { label: '上朝仪式', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('ceremony') },
       { type: 'separator' },
       { label: '太和殿', accelerator: 'CmdOrCtrl+1', click: cmd('court-scene', 'taihe') },
@@ -182,7 +169,7 @@ function createWindow() {
     height: 920,
     minWidth: 1100,
     minHeight: 680,
-    title: 'Edict · 三省六部',
+    title: 'Edict',
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#16120f' : '#f6f1e7',
     ...(isMac ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 13 } } : {}),
@@ -214,16 +201,16 @@ function firstLaunchNotice() {
   void dialog
     .showMessageBox({
       type: 'info',
-      title: '欢迎使用 Edict · 三省六部',
+      title: '欢迎使用 Edict',
       message: '首次启动须知',
       detail: [
         '1. 本安装包未经 Apple 签名与公证。若 macOS 提示"无法验证开发者"，请在「系统设置 → 隐私与安全性」中点击「仍要打开」。仅从可信来源获取安装包。',
         `2. 数据存放位置：${rt.opts.dataDir}（任务、审计、会话、技能）。本地存储不是安全沙箱。`,
         `3. API Key 使用系统钥匙串加密（safeStorage${(rt.opts.secrets.encrypted ? '：可用' : '：不可用，已退化为本地编码存储')}），不会写入日志与审计。`,
-        '4. 外发请求范围：仅发往你在「模型配置」中填写的模型服务地址，以及你主动添加的新闻源 / 远程技能链接。',
+        '4. 外发请求范围：仅发往「设置 › 模型」里的模型服务地址（含自动查找到的），以及你在「设置 › 高级」里主动开启的联网搜索和添加的 MCP 服务。',
         '5. Agent 只能在所打开的工作区内读写；高风险命令（删除、提权、推送、网络外发等）必须经你确认。',
       ].join('\n\n'),
-      buttons: ['朕已知晓'],
+      buttons: ['知道了'],
     })
     .then(() => fs.writeFileSync(marker, new Date().toISOString()));
 }
@@ -253,6 +240,14 @@ app.whenReady().then(async () => {
   });
   installPreview(rt, (url) => send({ type: 'preview_blocked', url }));
   installOrchestrator(rt);
+  // 零配置: first launch with no model service → find one on this Mac (shell env keys, local Ollama)
+  if (!rt.providers.length && !process.env.EDICT_E2E) {
+    const r0 = rt;
+    void loginShellEnv()
+      .then((env) => autoDetectProviders(r0, env, r0.opts.fetchImpl))
+      .then((r) => { if (r.added.length) send({ type: 'toast', level: 'info', message: `已自动接入：${r.added.map((a) => a.name).join('、')}，可以直接开始任务` }); })
+      .catch(() => undefined);
+  }
   loadSkills(rt);
   rt.mcp.load();
   nativeTheme.themeSource = rt.settings.theme;
@@ -261,10 +256,10 @@ app.whenReady().then(async () => {
   acp = createAcpService(rt, { confirmClient: confirmAcpClient, confirmWorkspace: confirmAcpWorkspace, highRiskInEdictOnly: rt.settings.acpHighRiskInEdictOnly !== false, log: (l) => console.log(l) });
   const followAcp = (on: boolean) => void acp?.setEnabled(on).catch((err) => send({ type: 'toast', level: 'error', message: `编辑器接入（ACP）无法启动：${(err as Error).message}` }));
   followAcp(!!rt.settings.acpEnabled);
-  // 定时旨意: the Mac does not go to sleep while a scheduled edict is working (not while it waits on the emperor)
+  // the Mac does not go to sleep while a task is working (not while it waits for you)
   let awake: number | null = null;
   const followAwake = () => {
-    const want = rt.schedules.keepAwake();
+    const want = [...rt.tasks.values()].some((t) => !['Done', 'Cancelled', 'Blocked', 'PendingConfirm', 'Pending'].includes(t.state) && ![...rt.approvals.values()].some((a) => a.taskId === t.id));
     if (want && awake == null) awake = powerSaveBlocker.start('prevent-app-suspension');
     else if (!want && awake != null) {
       powerSaveBlocker.stop(awake);
@@ -310,7 +305,6 @@ app.whenReady().then(async () => {
   watchWorkspace(rt.workspace?.root ?? null);
   firstLaunchNotice();
   resumeAll(rt);
-  rt.schedules.start();
   if (smokeTest) {
     setTimeout(() => {
       console.log('[smoke] ok', JSON.stringify({ tasks: rt.tasks.size, dataDir }));
@@ -335,7 +329,7 @@ async function confirmAcpClient(info: { name?: string; title?: string; version?:
     defaultId: 1,
     cancelId: 1,
     message: `编辑器「${name}」请求接入 Edict（ACP）`,
-    detail: `${info.name ?? ''} ${info.version ?? ''}\n允许后，该编辑器可以在当前工作区下达旨意、驱动各部执行并回应权限请求（高风险操作仍须在 Edict 里确认）。仅本次运行期间有效。`,
+    detail: `${info.name ?? ''} ${info.version ?? ''}\n允许后，该编辑器可以在当前工作区提交任务、让 Agent 执行并回应权限请求（高风险操作仍须在 Edict 里确认）。仅本次运行期间有效。`,
   };
   const r = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts);
   return r.response === 0;

@@ -47,6 +47,22 @@ export const STATE_LABEL: Record<TaskState, string> = {
   Cancelled: '已取消',
 };
 
+/** Plain state names for the workbench (STATE_LABEL keeps the court's own words for 朝堂 mode). */
+export const PLAIN_STATE_LABEL: Record<TaskState, string> = {
+  Pending: '待处理',
+  Taizi: '分拣',
+  Zhongshu: '规划',
+  Menxia: '审查',
+  Assigned: '派发',
+  Next: '待执行',
+  Doing: '执行中',
+  Review: '汇总待审',
+  PendingConfirm: '待验收',
+  Done: '已完成',
+  Blocked: '阻塞',
+  Cancelled: '已取消',
+};
+
 export const STATE_COLOR: Record<TaskState, string> = {
   Pending: '#94a3b8',
   Taizi: '#e0a526',
@@ -105,8 +121,10 @@ export const HUMAN_ONLY: Array<[TaskState, TaskState]> = [
 
 export const TERMINAL: TaskState[] = ['Done', 'Cancelled'];
 
-export const TIER_LABEL: Record<Tier, string> = { solo: 'Solo 单 Agent', lite: 'Court Lite 简化三省', full: 'Full Court 完整三省六部' };
-export const TIER_SHORT: Record<Tier, string> = { solo: 'Solo', lite: 'Court Lite', full: 'Full Court' };
+export const TIER_LABEL: Record<Tier, string> = { solo: '单人（一个 Agent 直接做）', lite: '制衡（规划 → 审查 → 执行）', full: '完整三省六部（旧版）' };
+export const TIER_SHORT: Record<Tier, string> = { solo: '单人', lite: '制衡', full: '完整三省' };
+/** Tiers offered when starting a task (完整三省 stays readable for old tasks only). */
+export const PICK_TIERS: Tier[] = ['solo', 'lite'];
 
 export function agentName(id: string): string {
   if (id === 'emperor') return '皇上';

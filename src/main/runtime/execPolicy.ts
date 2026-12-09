@@ -69,7 +69,7 @@ export async function confirmWriteTask(rt: Runtime, t: Task, node: RunNode, sub:
     kind: 'write_task', taskId: t.id, agentId: node.agentId, nodeId: node.id, tool: 'write_task',
     summary: `${who}要开工写任务：${sub.title}`,
     detail: `做法：${sub.detail || '（未写明）'}\n验收标准：${sub.acceptance || '（未写明）'}`,
-    risk: 'normal', reason: '这个子任务会修改工作区文件。每个写任务开工前问一次（可在「权限」里关闭）。',
+    risk: 'normal', reason: '这个子任务会修改工作区文件。「写任务开工前确认」已打开（可在「设置 › 权限与运行」里关闭）。',
     choices: writeTaskChoices(mode),
   });
   if (t.state === 'Cancelled' || rt.controllers.get(t.id)?.signal.aborted) throw new TaskAbortedError();

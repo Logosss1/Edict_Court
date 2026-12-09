@@ -380,7 +380,6 @@ export function makeHalls(P: any, bridge: Bridge, Base: any): any[] {
       const [bx, by, bw, bh] = this.spots.board ?? [28, 204, 96, 45];
       const herald: Pt = this.spots.herald ?? nearestFloor(this.rects, bx + bw + 24, by + bh + 26);
       this.seats.set('zaochao', { x: herald[0], y: herald[1], facing: 'front', label: '鸿胪寺卿' });
-      this.hotspot(bx, by - 12, bw, bh + 12, '告示榜 · 天下要闻', () => bridge.events.openPanel('news'), 30);
       txt(this, bx + bw / 2, by - 12, '诏 令 告 示', { color: '#f2d27a', stroke: '#1a1220', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(50);
       if (this.spots.plaque) vplaque(this, this.spots.plaque, '承天门');
       const [dx, dy] = this.spots.drum ?? [568, 286];

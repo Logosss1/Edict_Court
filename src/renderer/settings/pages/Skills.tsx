@@ -19,7 +19,7 @@ interface UpdateState { changed: boolean; edited: boolean; error?: string }
 type View = { kind: 'agent'; id: AgentId } | { kind: 'all' } | { kind: 'updates' };
 interface Draft { originalName?: string; name: string; description: string; agents: AgentId[] | 'all'; enabled: boolean; content: string; source: SkillInfo['source']; sourceUrl?: string; duty: AgentId[] }
 
-/** court order: 三省, 吏户礼兵刑工, then 独相 */
+/** court order: 三省, 吏户礼兵刑工, then 单人 Agent */
 const ORDER: AgentId[] = (['zhongshu', 'menxia', 'shangshu', 'libu_hr', 'hubu', 'libu', 'bingbu', 'xingbu', 'gongbu', 'solo'] as AgentId[]).filter((a) => SKILL_AGENTS.includes(a));
 const RISK_LABEL: Record<NonNullable<SkillInfo['risk']>, string> = { release: '发版 · 需确认', deploy: '部署 · 需确认' };
 const SOURCE_LABEL: Record<SkillInfo['source'], string> = { builtin: '内置', local: '自定义', remote: '来自链接' };
@@ -173,7 +173,7 @@ export function SkillsPage() {
     },
     restore: async (n, present) => {
       const b = byName.get(n);
-      if (present && !(await askConfirm(`恢复内置技能「${b?.title ?? n}」？`, '会用内置版本覆盖现在的内容；除了职责官员，另配的官员需要重新打开。', { ok: '恢复内置' }))) return;
+      if (present && !(await askConfirm(`恢复内置技能「${b?.title ?? n}」？`, '会用内置版本覆盖现在的内容；除了职责Agent，另配的Agent需要重新打开。', { ok: '恢复内置' }))) return;
       await attempt(call('skillRestoreBuiltin', n), `已恢复内置技能：${b?.title ?? n}`);
     },
     remove: async (s) => {
@@ -189,7 +189,7 @@ export function SkillsPage() {
   const importFolder = async () => {
     const n = await attempt(call<string | null>('skillImportFolder'));
     if (!n) return;
-    toast(`已导入技能：${n}（已配给全体官员，可在详情里调整）`, 'success');
+    toast(`已导入技能：${n}（已配给全体Agent，可在详情里调整）`, 'success');
     setDetail(n);
   };
 
@@ -213,14 +213,14 @@ export function SkillsPage() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索技能" onKeyDown={(e) => e.key === 'Escape' && setQ('')} data-testid="skills-search" />
             {q && <button className="icon-btn" onClick={() => setQ('')} aria-label="清空"><Icon name="x" size={12} /></button>}
           </label>
-          <div className="skp-g">按官员配备</div>
+          <div className="skp-g">按Agent配备</div>
           {ORDER.map((a) => {
             const c = counts(a);
             return navItem(a, view.kind === 'agent' && view.id === a, () => setView({ kind: 'agent', id: a }), (
               <>
                 <span className="e">{AGENT_MAP[a].emoji}</span>
                 <span className="ellipsis">{AGENT_MAP[a].name}</span>
-                <span className="c" {...tip(`${AGENT_MAP[a].name}：职责 ${c.duty} · 另配 ${c.extra}`, '职责技能随官职而来；另配的技能由你按官员打开')}>
+                <span className="c" {...tip(`${AGENT_MAP[a].name}：职责 ${c.duty} · 另配 ${c.extra}`, '职责技能随官职而来；另配的技能由你按Agent打开')}>
                   {c.duty}{c.extra > 0 && <span className="x"> · {c.extra}</span>}
                 </span>
               </>
@@ -302,7 +302,7 @@ function AgentPane({ agent, skills, ctx, match, cat, setCat }: { agent: AgentId;
       <DutyBox key={`duty-${agent}`} agent={agent} skills={skills} ctx={ctx} />
       <div className="skp-lane">
         <b>另配技能</b>
-        <span className="muted">· 打开开关就配给{a.name}；其他官员不受影响</span>
+        <span className="muted">· 打开开关就配给{a.name}；其他Agent不受影响</span>
         <span className="grow" />
         <span className="muted small nowrap">已配 {on} / {pool.length}</span>
       </div>
@@ -317,7 +317,7 @@ function AgentPane({ agent, skills, ctx, match, cat, setCat }: { agent: AgentId;
         <div className="sp-empty">{pool.length ? '没有符合条件的技能。' : '所有技能都已是它的职责技能。'}</div>
       )}
       <div className="muted small skp-foot">
-        内置 {ctx.pack?.builtins.length ?? '…'} 个技能，默认都不配备；配上的技能会出现在官员的提示里，官员用到时才加载全文，并记在奏折「所用技能」里。
+        内置 {ctx.pack?.builtins.length ?? '…'} 个技能，默认都不配备；配上的技能会出现在Agent的提示里，Agent用到时才加载全文，并记在汇报「所用技能」里。
         {disabled > 0 && <> {disabled} 个技能已停用，不在这里显示，可在「全部技能」中重新启用。</>}
       </div>
       <AgentViewer key={`view-${agent}`} fixed={agent} />
@@ -338,7 +338,7 @@ function DutyBox({ agent, skills, ctx }: { agent: AgentId; skills: SkillInfo[]; 
         <b>职责技能</b>
         <span className="muted">· {name}的本职，始终带着，不用另配</span>
         <span className="grow" />
-        <button className="link" onClick={() => setRows(rows ? null : duty.map((s) => s.name))} data-testid="skills-duty-adjust" {...tip(rows ? '完成调整' : '调整职责技能', '改由哪些官员负责这些技能；一般不需要动')}>
+        <button className="link" onClick={() => setRows(rows ? null : duty.map((s) => s.name))} data-testid="skills-duty-adjust" {...tip(rows ? '完成调整' : '调整职责技能', '改由哪些Agent负责这些技能；一般不需要动')}>
           {rows ? '完成' : '调整'}
         </button>
       </div>
@@ -379,7 +379,7 @@ function DutyBox({ agent, skills, ctx }: { agent: AgentId; skills: SkillInfo[]; 
               <option value="">＋ 再设一项为{name}的职责技能…</option>
               {addable.map((s) => <option key={s.name} value={s.name}>{ctx.title(s)}（{s.name}）</option>)}
             </select>
-            <span className="muted small">点官员名切换：亮起的官员把它当作本职，始终带着。</span>
+            <span className="muted small">点Agent名切换：亮起的Agent把它当作本职，始终带着。</span>
           </div>
         </div>
       )}
@@ -399,7 +399,7 @@ function AllPane({ skills, ctx, match, cat, setCat }: { skills: SkillInfo[]; ctx
         <span className="grow" />
         <CheckBtn ctx={ctx} />
       </div>
-      <div className="muted small skp-note">这里的开关是「启用」：停用后所有官员都看不到它，也无法加载。配给哪位官员，在左侧选官员后打开，或点「详情」。</div>
+      <div className="muted small skp-note">这里的开关是「启用」：停用后所有Agent都看不到它，也无法加载。配给哪位Agent，在左侧选Agent后打开，或点「详情」。</div>
       <CatChips list={searched} ctx={ctx} cat={cat} setCat={setCat} />
       {shown.length ? (
         <div className="skx-grid">
@@ -432,7 +432,7 @@ function AllPane({ skills, ctx, match, cat, setCat }: { skills: SkillInfo[]; ctx
         <div className="skp-deleted">
           <span className="muted small">已删除的内置技能：</span>
           {deleted.map((b) => (
-            <button key={b.name} className="dchip" onClick={() => ctx.restore(b.name, false)} {...tip(`恢复「${b.title}」`, '放回技能库；除职责官员外不配给任何人')}>
+            <button key={b.name} className="dchip" onClick={() => ctx.restore(b.name, false)} {...tip(`恢复「${b.title}」`, '放回技能库；除职责Agent外不配给任何人')}>
               <span className="glyph sm">{b.icon}</span> {b.title} <span className="muted">恢复</span>
             </button>
           ))}
@@ -490,7 +490,7 @@ function Tags({ s, ctx, withSource = true }: { s: SkillInfo; ctx: Ctx; withSourc
 function ExtCard({ s, ctx, on, accent, onToggle, toggleLabel, holders, actions, status }: { s: SkillInfo; ctx: Ctx; on: boolean; accent?: boolean; onToggle: (v: boolean) => void; toggleLabel: string; holders?: boolean; actions?: ReactNode; status?: boolean }) {
   const title = ctx.title(s);
   const upd = ctx.updates[s.name];
-  const extra = s.agents === 'all' ? '全体官员' : names(s.agents.filter((a) => !s.duty.includes(a)));
+  const extra = s.agents === 'all' ? '全体Agent' : names(s.agents.filter((a) => !s.duty.includes(a)));
   const isFresh = ctx.fresh === s.name;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -511,7 +511,7 @@ function ExtCard({ s, ctx, on, accent, onToggle, toggleLabel, holders, actions, 
         <div className="who ellipsis" title={`职责：${names(s.duty) || '无'}；另配：${extra || '无'}`}>
           {s.duty.length > 0 && <span><Icon name="lock" size={10} /> {names(s.duty)}</span>}
           {extra && <span className="ex">另配 {extra}</span>}
-          {!s.duty.length && !extra && <span className="muted">还没配给任何官员</span>}
+          {!s.duty.length && !extra && <span className="muted">还没配给任何Agent</span>}
         </div>
       )}
       {status && (
@@ -618,12 +618,12 @@ function SkillDetail({ name, skills, ctx, onClose }: { name: string; skills: Ski
         <OfficialChips value={s.duty} onToggle={(a, v) => ctx.setDuty(s, v ? [...s.duty, a] : s.duty.filter((x) => x !== a))} />
       </div>
       <div className="skd-sec">
-        <div className="k"><Icon name="puzzle" size={12} /> 另配 <span className="muted">· 按官员单独开关</span></div>
+        <div className="k"><Icon name="puzzle" size={12} /> 另配 <span className="muted">· 按Agent单独开关</span></div>
         <OfficialChips value={s.agents === 'all' ? 'all' : s.agents.filter((a) => !s.duty.includes(a))} onToggle={(a, v) => ctx.equip(s, a, v)} disabledFor={s.duty} disabledNote="已是职责技能，始终带着" />
       </div>
-      {!s.enabled && <div className="warnbox"><Icon name="alert" size={13} /><span>已停用：所有官员都看不到它，打开右上角开关后才生效。</span></div>}
+      {!s.enabled && <div className="warnbox"><Icon name="alert" size={13} /><span>已停用：所有Agent都看不到它，打开右上角开关后才生效。</span></div>}
       <div className="skd-body">
-        <div className="k">SKILL.md <span className="muted">· 约 {tokensOf(body ?? '')} tokens，官员调用 load_skill 时才进入上下文</span></div>
+        <div className="k">SKILL.md <span className="muted">· 约 {tokensOf(body ?? '')} tokens，Agent调用 load_skill 时才进入上下文</span></div>
         <pre data-testid="skill-detail-body">{body ?? '加载中…'}</pre>
       </div>
       <div className="skd-actions">
@@ -642,7 +642,7 @@ function AgentsPick({ value, onChange }: { value: AgentId[] | 'all'; onChange: (
   const all = value === 'all';
   return (
     <div className="skp-pick">
-      <button type="button" className={`ochip ${all ? 'on' : ''}`} onClick={() => onChange(all ? [] : 'all')} aria-pressed={all}>全体官员</button>
+      <button type="button" className={`ochip ${all ? 'on' : ''}`} onClick={() => onChange(all ? [] : 'all')} aria-pressed={all}>全体Agent</button>
       <OfficialChips value={value} onToggle={(a, on) => onChange(all ? ORDER.filter((x) => x !== a) : on ? [...value, a] : value.filter((x) => x !== a))} />
     </div>
   );
@@ -652,7 +652,7 @@ function SkillEditor({ draft, setDraft, onClose, onSaved }: { draft: Draft; setD
   const [busy, setBusy] = useState(false);
   const save = async () => {
     if (!draft.name.trim()) return toast('请填写技能名称', 'warn');
-    if (!draft.description.trim()) return toast('请填写一句话描述（官员据此判断何时加载）', 'warn');
+    if (!draft.description.trim()) return toast('请填写一句话描述（Agent据此判断何时加载）', 'warn');
     setBusy(true);
     const name = await attempt(call<string>('skillSave', { name: draft.name, description: draft.description, agents: draft.agents, content: draft.content, enabled: draft.enabled, originalName: draft.originalName }));
     setBusy(false);
@@ -669,7 +669,7 @@ function SkillEditor({ draft, setDraft, onClose, onSaved }: { draft: Draft; setD
         <label>名称</label>
         <input className="input mono" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="如 html-qa（小写字母、数字、- _）" autoFocus={isNew} data-testid="skill-name" />
         <label>一句话描述</label>
-        <input className="input" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="官员据此判断何时加载本技能" data-testid="skill-desc" />
+        <input className="input" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="Agent据此判断何时加载本技能" data-testid="skill-desc" />
         <label>另配给</label>
         <AgentsPick value={draft.agents} onChange={(agents) => setDraft({ ...draft, agents })} />
         {draft.duty.length > 0 && (
@@ -681,12 +681,12 @@ function SkillEditor({ draft, setDraft, onClose, onSaved }: { draft: Draft; setD
         <label>启用</label>
         <span className="row-gap small">
           <Toggle on={draft.enabled} onChange={(v) => setDraft({ ...draft, enabled: v })} label="启用" />
-          <span className="muted">{draft.enabled ? '已启用' : '停用后所有官员都看不到，也无法加载'}</span>
+          <span className="muted">{draft.enabled ? '已启用' : '停用后所有Agent都看不到，也无法加载'}</span>
         </span>
       </div>
       <textarea className="input mono skill-body" rows={15} value={draft.content} onChange={(e) => setDraft({ ...draft, content: e.target.value })} spellCheck={false} data-testid="skill-body" />
       <div className="skd-actions">
-        <span className="muted small">约 {tokensOf(draft.content)} tokens（加载时计入上下文）· 官员提示里只放名称和一句话描述</span>
+        <span className="muted small">约 {tokensOf(draft.content)} tokens（加载时计入上下文）· Agent提示里只放名称和一句话描述</span>
         <span className="grow" />
         <button className="btn sm" onClick={onClose}>取消</button>
         <button className="btn sm primary" onClick={save} disabled={busy} data-testid="skill-save">{busy ? '保存中…' : '保存技能'}</button>
@@ -717,7 +717,7 @@ function RemoteForm({ defaultAgents, onClose, onDone }: { defaultAgents: AgentId
         <label>名称</label>
         <input className="input mono" value={name} onChange={(e) => setName(e.target.value)} placeholder="如 api-design" data-testid="skill-remote-name" />
         <label>一句话描述</label>
-        <input className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="官员据此判断何时加载本技能" />
+        <input className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Agent据此判断何时加载本技能" />
         <label>另配给</label>
         <AgentsPick value={agents} onChange={setAgents} />
       </div>
@@ -752,7 +752,7 @@ function AgentViewer({ fixed }: { fixed?: AgentId }) {
     <section className="sp-sec skp-viewer" data-testid="skills-agent-view">
       <div className="sp-sec-h">
         <Icon name="eye" size={14} />
-        <b>{fixed ? `${a.name}实际获得的能力` : '官员实际获得的能力'}</b>
+        <b>{fixed ? `${a.name}实际获得的能力` : 'Agent实际获得的能力'}</b>
         {!fixed && (
           <select className="input sm" value={agent} onChange={(e) => { mem.viewer = e.target.value as AgentId; setPick(e.target.value as AgentId); }} data-testid="skills-agent-view-pick">
             {ORDER.map((id) => <option key={id} value={id}>{AGENT_MAP[id].emoji} {AGENT_MAP[id].name}</option>)}

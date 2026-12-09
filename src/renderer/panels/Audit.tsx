@@ -33,7 +33,7 @@ export function AuditPanel() {
         </div>
       </div>
       <table className="table small audit-table">
-        <thead><tr><th>#</th><th>时间</th><th>主体</th><th>动作</th><th>旨意</th><th>详情</th><th>哈希</th></tr></thead>
+        <thead><tr><th>#</th><th>时间</th><th>主体</th><th>动作</th><th>任务</th><th>详情</th><th>哈希</th></tr></thead>
         <tbody>
           {shown.slice(0, 800).map((e) => (
             <tr key={e.seq}>

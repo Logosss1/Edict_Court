@@ -97,18 +97,18 @@ export function LspPage() {
     <Page
       icon="code"
       title="语言服务（LSP）"
-      lead="编辑器里的红线、跳转定义、悬停说明，以及官员的 lsp 工具都靠它。Edict 只使用本机已经装好的语言服务，自己从不安装任何东西；缺的会给出安装命令，装不装由你决定。"
+      lead="编辑器里的红线、跳转定义、悬停说明，以及Agent的 lsp 工具都靠它。Edict 只使用本机已经装好的语言服务，自己从不安装任何东西；缺的会给出安装命令，装不装由你决定。"
       testid="settings-lsp"
     >
       <Sec>
-        <Row label="启用语言服务" desc="打开后，编辑器显示诊断（红线），官员可以用 lsp 工具跳转定义、查引用、看悬停说明。">
+        <Row label="启用语言服务" desc="打开后，编辑器显示诊断（红线），Agent可以用 lsp 工具跳转定义、查引用、看悬停说明。">
           <button className="btn sm" onClick={redetect} disabled={busy} {...tip('重新检测', '重新在 PATH 和常见安装目录里查找；刚装好的服务点这里就能用上')} data-testid="lsp-redetect">
             <Icon name="refresh" size={12} /> {busy ? '检测中…' : '重新检测'}
           </button>
           <Toggle on={on} onChange={setOn} label="启用语言服务" testid="lsp-enabled" />
         </Row>
       </Sec>
-      {!on && <Warn>语言服务已关闭：编辑器不显示诊断，官员的 lsp 工具也不可用。下面的设置会保留。</Warn>}
+      {!on && <Warn>语言服务已关闭：编辑器不显示诊断，Agent的 lsp 工具也不可用。下面的设置会保留。</Warn>}
       {!st ? (
         <div className="sp-empty">正在检测本机的语言服务…</div>
       ) : (

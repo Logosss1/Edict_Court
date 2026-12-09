@@ -56,7 +56,7 @@ export function AcpPage() {
   const shown = all ? sessions : sessions.slice(0, SHOW_SESSIONS);
 
   return (
-    <Page icon="link" title="编辑器接入（ACP）" lead="让支持 ACP 的编辑器直接给 Edict 下旨（Agent Client Protocol）：编辑器里说的话变成旨意，由各部执行，进度、改动和权限请求回到编辑器里。只走本机通道，不开网络端口。" testid="settings-acp">
+    <Page icon="link" title="编辑器接入（ACP）" lead="让支持 ACP 的编辑器直接给 Edict 开始（Agent Client Protocol）：编辑器里说的话变成任务，由各部执行，进度、改动和权限请求回到编辑器里。只走本机通道，不开网络端口。" testid="settings-acp">
       <Sec>
         <Row label="允许编辑器通过 ACP 接入" desc="只在本机 socket 上监听（仅你的账户可读写）；每个编辑器第一次连上都要你点头，本次运行内有效。">
           <Toggle on={enabled} onChange={(v) => void up({ acpEnabled: v })} label="允许编辑器通过 ACP 接入" testid="acp-enabled" />
@@ -90,7 +90,7 @@ export function AcpPage() {
           </div>
           <pre data-testid="acp-editor-config">{cfg ?? '（读取配置失败）'}</pre>
         </div>
-        <div className="muted small acp-tip">配置里写的是这台机器上 Edict 程序的位置；Edict 换了位置或升级后连不上，重新复制一次即可。编辑器里可选三种模式：Solo（默认）、Court Lite、Full Court；三省模式回奏后仍在 Edict 里御批结案。</div>
+        <div className="muted small acp-tip">配置里写的是这台机器上 Edict 程序的位置；Edict 换了位置或升级后连不上，重新复制一次即可。编辑器里可选三种模式：Solo（默认）、制衡、完整三省；三省模式汇报后仍在 Edict 里验收完成。</div>
       </Sec>
 
       <Sec title={<span className="acp-t"><Icon name="shield" size={14} /> 安全</span>}>
@@ -129,7 +129,7 @@ export function AcpPage() {
                       <td><span className="ellipsis acp-last" title={s.lastUser}>{s.lastUser || <span className="muted">（还没说话）</span>}</span></td>
                       <td className="r">{s.turns}</td>
                       <td className="r nowrap">{s.running ? <Badge tone="ok">进行中</Badge> : <span className="muted">{fmtAgo(s.updatedAt)}</span>}</td>
-                      <td className="r">{task && <button className="link" onClick={() => openTaskTab(task)} {...tip('打开旨意', '这个会话最近一道旨意的详情')}>旨意</button>}</td>
+                      <td className="r">{task && <button className="link" onClick={() => openTaskTab(task)} {...tip('打开任务', '这个会话最近一个任务的详情')}>任务</button>}</td>
                     </tr>
                   );
                 })}

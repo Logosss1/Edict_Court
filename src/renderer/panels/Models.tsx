@@ -8,6 +8,7 @@ import { AGENTS } from '../../shared/court';
 import type { ModelInfo, ModelRef, SamplingParams, PermissionMode, ProbeRow, ProviderConfig, Protocol, ReasoningConfig, ReasoningDetectResult, ReasoningStyle, Settings } from '../../shared/types';
 import { SamplingEditor } from '../common/SamplingEditor';
 import { samplingSummary } from '../../shared/sampling';
+import { isLoopbackUrl } from '../../shared/localModel';
 import { STYLE_LABEL, STYLE_LEVELS, TIERS, TIER_LABEL, availableTiers, defaultTier, levelLabel, presetFor, tierHint, tierMap, type Tier } from '../../shared/reasoning';
 
 interface Preset { id: string; name: string; protocol: Protocol; baseUrl: string; replayReasoning?: boolean; hint: string }
@@ -197,6 +198,7 @@ function ProviderEditor({ draft, setDraft, onSaved }: { draft: ProviderConfig; s
           <label className="chk small" title="DeepSeek / Kimi 等思考模式在工具调用后需回传 reasoning_content"><input type="checkbox" checked={!!draft.replayReasoning} onChange={(e) => set({ replayReasoning: e.target.checked })} /> 回传思考内容</label>
           {draft.hasKey && <button className="link small" onClick={async () => { await call('upsertProvider', draft, ''); toast('已删除 Key', 'success'); }}>删除已存 Key</button>}
         </div>
+        {isLoopbackUrl(draft.baseUrl) && <StopWhenDone value={draft.stopWhenDone} onChange={(v) => set({ stopWhenDone: v })} />}
       </div>
       <div className="models-head">
         <h4>模型 <span className="muted small">{draft.models.length} 个</span></h4>
@@ -222,7 +224,7 @@ function ProviderEditor({ draft, setDraft, onSaved }: { draft: ProviderConfig; s
             </div>
             {openSampling === i && (
               <div className="mc-sampling" data-testid="model-sampling">
-                <SamplingEditor value={m.sampling} protocol={draft.protocol} onChange={(v) => setModel(i, { sampling: v })} inheritedLabel="这里设的对用这个模型的所有官员生效；某位官员在「官员模型与路由」里自己设了的，以官员的为准。改完点「保存」。" />
+                <SamplingEditor value={m.sampling} protocol={draft.protocol} onChange={(v) => setModel(i, { sampling: v })} inheritedLabel="这里设的对用这个模型的所有Agent生效；某位Agent在「Agent模型与路由」里自己设了的，以Agent的为准。改完点「保存」。" />
               </div>
             )}
             {showPrices && (
@@ -282,6 +284,31 @@ function ProviderEditor({ draft, setDraft, onSaved }: { draft: ProviderConfig; s
         </table>
       )}
     </div>
+  );
+}
+
+/** 办完关模型 (local services): end the model's processes once the edicts using it are done. */
+function StopWhenDone({ value, onChange }: { value: ProviderConfig['stopWhenDone']; onChange: (v: ProviderConfig['stopWhenDone']) => void }) {
+  const on = !!value?.enabled;
+  const processes = value?.processes ?? [];
+  return (
+    <>
+      <label className="top">办完后</label>
+      <div className="stop-when-done" data-testid="stop-when-done">
+        <label className="chk small">
+          <input type="checkbox" checked={on} onChange={(e) => onChange({ enabled: e.target.checked, processes })} data-testid="stop-when-done-on" /> 任务办完后关掉本地模型
+        </label>
+        {on && (
+          <>
+            <textarea className="input" rows={2} value={processes.join('\n')} placeholder={'每行一个，如\nllama-server'} onChange={(e) => onChange({ enabled: true, processes: e.target.value.split('\n') })} data-testid="stop-processes" />
+            <div className="muted small">
+              每行写一段进程命令里的文字，Edict 会结束命令里带这段文字的进程。没有别的任务在跑、也没有请求在进行时才关。下次用到时，要由本地服务自己再把模型开起来（比如模型切换器）。
+            </div>
+            {!processes.some((x) => x.trim().length >= 3) && <div className="warn-text small">还没填要结束的进程，这个开关暂时不起作用。</div>}
+          </>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -407,6 +434,15 @@ function ReasoningEditor({ model, protocol, onChange }: { model: ModelInfo; prot
           <input className="input num" type="number" min={0} value={model.maxOutputTokens ?? ''} placeholder="不限" onChange={(e) => onChange({ maxOutputTokens: e.target.value ? +e.target.value : undefined })} />
           <span className="muted small">高档位会自动提高 max_tokens，但不超过此上限</span>
         </div>
+        <label>看图</label>
+        <div className="row-gap">
+          <select className="input" value={model.vision === undefined ? '' : model.vision ? 'yes' : 'no'} onChange={(e) => onChange({ vision: e.target.value === '' ? undefined : e.target.value === 'yes' })} data-testid="model-vision">
+            <option value="">按模型名推断</option>
+            <option value="yes">看得懂图</option>
+            <option value="no">不看图</option>
+          </select>
+          <span className="muted small">看得懂图的模型会收到预览截图等图片；不看图的只收到文字说明</span>
+        </div>
       </div>
       <p className="muted small">修改后点「保存」生效。若服务拒绝思考参数，运行时会自动去掉参数重试一次并提示。</p>
     </div>
@@ -428,7 +464,7 @@ export function Routing() {
   return (
     <section className="card">
       <h3>分级模型路由（Token 经济性）</h3>
-      <p className="muted small">规划（中书省）、封驳（门下省）与 Solo 使用<b>强模型</b>；分拣、派发、六部执行、议政发言等粗活使用<b>经济模型</b>。</p>
+      <p className="muted small">规划（规划者）、打回（审查者）与 Solo 使用<b>强模型</b>；分拣、派发、执行、讨论发言等粗活使用<b>经济模型</b>。</p>
       <div className="form-grid">
         <label>强模型</label>
         <ModelSelect value={s.routing?.strong} onChange={(r) => up({ ...s.routing, strong: r })} />
@@ -453,10 +489,10 @@ export function AgentModels() {
 
   return (
     <section className="card">
-      <h3>官员独立模型与思考程度</h3>
-      <p className="muted small">只影响内置的三省六部（改完下一次调用生效）。自己的协同设计在「协同设计」里给每个角色选模型。</p>
+      <h3>Agent独立模型与思考程度</h3>
+      <p className="muted small">只影响内置的三省执行者（改完下一次调用生效）。自己的协同设计在「协同设计」里给每个角色选模型。</p>
       <div className="agent-model-list" data-testid="agent-model-list">
-        <div className="agent-model-row head muted small"><span>官员</span><span>档位</span><span>模型</span><span>思考程度</span><span>回答参数</span></div>
+        <div className="agent-model-row head muted small"><span>Agent</span><span>档位</span><span>模型</span><span>思考程度</span><span>回答参数</span></div>
         {AGENTS.map((a) => {
           const route = a.modelClass === 'strong' ? s.routing?.strong : s.routing?.economy;
           const ref = s.agentModels?.[a.id] ?? route;
@@ -515,24 +551,24 @@ export function Policy() {
         </div>
         <label>单旨费用上限 $</label>
         <input className="input num" type="number" step="0.1" value={s.maxCostUsd} onChange={(e) => up({ maxCostUsd: +e.target.value })} placeholder="0 = 不限" />
-        <label>封驳上限</label>
+        <label>打回上限</label>
         <div className="row-gap">
           <label className="small">Lite <input className="input num" type="number" min={0} value={s.maxRejections?.lite} onChange={(e) => up({ maxRejections: { ...s.maxRejections, lite: +e.target.value } })} /></label>
           <label className="small">Full <input className="input num" type="number" min={0} value={s.maxRejections?.full} onChange={(e) => up({ maxRejections: { ...s.maxRejections, full: +e.target.value } })} /></label>
-          <span className="muted small">超限升级为皇上裁决</span>
+          <span className="muted small">超限升级为你裁决</span>
         </div>
         <label>审批门</label>
         <div className="row-gap">
-          <label className="chk small"><input type="checkbox" checked={s.planGate?.full} onChange={(e) => up({ planGate: { ...s.planGate, full: e.target.checked } })} /> Full：方案御览（可涂改）</label>
-          <label className="chk small"><input type="checkbox" checked={s.planGate?.lite} onChange={(e) => up({ planGate: { ...s.planGate, lite: e.target.checked } })} /> Lite：方案御览</label>
-          <label className="chk small"><input type="checkbox" checked={s.finalGate} onChange={(e) => up({ finalGate: e.target.checked })} /> 回奏须御批结案</label>
+          <label className="chk small"><input type="checkbox" checked={s.planGate?.full} onChange={(e) => up({ planGate: { ...s.planGate, full: e.target.checked } })} /> Full：确认计划（可涂改）</label>
+          <label className="chk small"><input type="checkbox" checked={s.planGate?.lite} onChange={(e) => up({ planGate: { ...s.planGate, lite: e.target.checked } })} /> Lite：确认计划</label>
+          <label className="chk small"><input type="checkbox" checked={s.finalGate} onChange={(e) => up({ finalGate: e.target.checked })} /> 汇报须验收完成</label>
         </div>
-        <label>朝堂议政</label>
+        <label>规划前讨论</label>
         <div className="row-gap">
-          <label className="chk small"><input type="checkbox" checked={s.debateBeforePlan} onChange={(e) => up({ debateBeforePlan: e.target.checked })} /> Full Court 默认规划前议政</label>
+          <label className="chk small"><input type="checkbox" checked={s.debateBeforePlan} onChange={(e) => up({ debateBeforePlan: e.target.checked })} /> 完整三省 默认规划前讨论</label>
           <label className="small">轮数 <input className="input num" type="number" min={1} max={5} value={s.debateRounds} onChange={(e) => up({ debateRounds: +e.target.value })} /></label>
         </div>
-        <label>六部并行度</label>
+        <label>执行者并行度</label>
         <input className="input num" type="number" min={1} max={6} value={s.parallelism} onChange={(e) => up({ parallelism: +e.target.value })} />
         <label>压缩阈值基准</label>
         <div className="row-gap"><input className="input num" type="number" value={s.contextWindowTokens} onChange={(e) => up({ contextWindowTokens: +e.target.value })} /><span className="muted small">tokens；超过 60% 时滚动压缩</span></div>

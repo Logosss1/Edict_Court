@@ -2,7 +2,7 @@
 // rolling context compression, retries, live streaming activities and usage accounting.
 import type { Activity, AgentId, ModelRef, RunNode, Session, Task } from '../../shared/types';
 import { AGENT_MAP, agentName } from '../../shared/court';
-import type { LlmMessage, LlmResult, ToolSpec } from '../llm/types';
+import type { LlmImage, LlmMessage, LlmResult, ToolSpec } from '../llm/types';
 import { backoffMs, classifyLlmError, LlmCallError, LlmHttpError, SAMPLING_PATTERNS } from '../llm/types';
 import { reasoningParams, tierLabel } from '../../shared/reasoning';
 import { resolveSampling, samplingSummary, type ResolvedSampling } from '../../shared/sampling';
@@ -33,6 +33,8 @@ export interface AgentRunOptions {
   signal?: AbortSignal;
   /** A custom 协同设计 role. `agentId` is then the role's court avatar (status / court display only). */
   role?: RoleRun;
+  /** 看图 (2.2): images attached to the prompt (sent only when the model takes images) */
+  images?: LlmImage[];
 }
 
 export interface RoleRun {
@@ -119,7 +121,7 @@ async function callLlm(o: AgentRunOptions, model: ModelRef, system: string, mess
     try {
       let reasoning = '';
       let text = '';
-      const r = await streamLlm(
+      const r = await rt.stopper.track(model.providerId, task?.id, () => streamLlm(
         provider,
         model.model,
         {
@@ -150,7 +152,7 @@ async function callLlm(o: AgentRunOptions, model: ModelRef, system: string, mess
           },
         },
         rt.opts.fetchImpl,
-      );
+      ));
       if (acts.thinking) rt.finishActivity(acts.thinking, reasoning);
       if (acts.text) rt.finishActivity(acts.text, text);
       const estimated = !r.usageReported;
@@ -326,7 +328,7 @@ export async function runAgent(o: AgentRunOptions): Promise<AgentRunResult> {
   };
   // built-in tools + MCP tools granted to this agent (read-only toolsets only see MCP tools marked read)
   const tools = o.tools?.length ? [...o.tools.filter((t) => webToolEnabled(rt, t)).map((t) => TOOL_SPECS[t]), ...rt.mcp.toolSpecsFor(agentId, !o.tools.includes('write_file')), ...mcpResourceToolSpecsFor(rt, agentId)] : undefined;
-  let messages: LlmMessage[] = [...(o.history ?? []), { role: 'user', content: o.prompt }];
+  let messages: LlmMessage[] = [...(o.history ?? []), { role: 'user', content: o.prompt, ...(o.images?.length ? { images: o.images } : {}) }];
   const maxSteps = o.maxSteps ?? (tools ? 24 : 1);
   const signal = o.signal ?? (task ? rt.signalFor(task.id, node?.id) : undefined);
   const busy = rt.agents.get(agentId);
@@ -410,7 +412,9 @@ export async function runAgent(o: AgentRunOptions): Promise<AgentRunResult> {
           toolCounts[call.name] = (toolCounts[call.name] ?? 0) + 1;
           if (!res.ok) toolCounts[`${call.name}:failed`] = (toolCounts[`${call.name}:failed`] ?? 0) + 1;
           rt.activity('tool_result', truncate(res.output, 5000), { taskId: task?.id, agentId, nodeId: node?.id, data: { ok: res.ok, name: call.name, callId: acts[i].id } });
-          messages.push({ role: 'tool', toolCallId: call.id, toolName: call.name, content: truncate(res.output, 12000) });
+          // 看图: a tool that hands back images (执事 painted one, preview screenshot…) attaches them for models that see
+          const imgs = res.images?.length && modelSees(rt, model) ? res.images.slice(0, 4) : undefined;
+          messages.push({ role: 'tool', toolCallId: call.id, toolName: call.name, content: truncate(res.output, 12000) + (res.images?.length && !imgs ? '\n（本模型不看图，图片未附上）' : ''), ...(imgs ? { images: imgs } : {}) });
         });
       }
     }
@@ -471,7 +475,15 @@ function stableJson(v: unknown): string {
 }
 
 /** executeTool plus the doom-loop guard: warn on the 3rd identical call, ask the emperor from the 4th. */
-async function runToolGuarded(ctx: Parameters<typeof executeTool>[0], name: string, args: Record<string, unknown>, streak: number, desc: string, resetLoop: () => void): Promise<{ ok: boolean; output: string }> {
+/** Does this model take images? The emperor's flag on the model, else a guess from its id. */
+export function modelSees(rt: Runtime, model: ModelRef): boolean {
+  const info = rt.modelInfo(model);
+  if (typeof info?.vision === 'boolean') return info.vision;
+  return VISION_IDS.test(model.model);
+}
+const VISION_IDS = /gpt-4o|gpt-4\.1|gpt-4-turbo|gpt-5|\bo[134]\b|o[134]-|chatgpt|claude-(3|4|5|opus|sonnet|haiku|fable)|gemini|qwen[\d.]*-?vl|qvq|qwen3|glm-4(\.\d)?v|glm-4\.[5-9]|glm-5|doubao.*(vision|seed-1\.[5-9]|seed-2)|pixtral|llava|minicpm-v|internvl|kimi-(k2|vl)|grok-(2-vision|3|4)|mistral-(medium|large)-(3|2[5-9])|llama-?[34].*(vision|scout|maverick)/i;
+
+async function runToolGuarded(ctx: Parameters<typeof executeTool>[0], name: string, args: Record<string, unknown>, streak: number, desc: string, resetLoop: () => void): Promise<{ ok: boolean; output: string; images?: LlmImage[] }> {
   const { rt, task, agentId, node } = ctx;
   if (streak >= DOOM_ASK) {
     rt.audit.record(agentId, 'doom_loop', { tool: name, streak }, task?.id);

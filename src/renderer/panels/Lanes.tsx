@@ -1,5 +1,5 @@
 // 排班 (2.1): the plan card's lanes editor (2–3 lanes for one write subtask) and the 比试 page (each lane's
-// work side by side, 门下省's scores, pick one).
+// work side by side, 审查者's scores, pick one).
 import { useEffect, useState } from 'react';
 import type { AttemptLane, LaneSpec, MinistryId, ModelRef, RunNode, Subtask, SubtaskAttempts, Task } from '../../shared/types';
 import { AGENT_MAP } from '../../shared/court';
@@ -12,12 +12,12 @@ import { fmtCost, fmtDur } from '../common/format';
 
 export const LANE_LABELS = ['甲', '乙', '丙'];
 
-/** 排班 buttons on the plan card: Full Court always, Court Lite when switched on in settings; never Solo. */
+/** 排班 buttons on the plan card: 完整三省 always, 制衡 when switched on in settings; never Solo. */
 export const lanesOffered = (task: Task | undefined, gi: GuestInfo | null) => !!task && (task.tier === 'full' || (task.tier === 'lite' && !!gi?.settings.attemptsInLite));
 
 function whoText(gi: GuestInfo | null, dept: string, l: { executor: string; model?: ModelRef | null }, short: (r: ModelRef) => string) {
-  if (l.executor && l.executor !== 'self') return `客卿 ${guestLabel(gi, l.executor)}`;
-  return `${AGENT_MAP[dept as MinistryId]?.name ?? dept}官员${l.model ? `（${short(l.model)}）` : ''}`;
+  if (l.executor && l.executor !== 'self') return `外部智能体 ${guestLabel(gi, l.executor)}`;
+  return `${AGENT_MAP[dept as MinistryId]?.name ?? dept}Agent${l.model ? `（${short(l.model)}）` : ''}`;
 }
 
 interface Estimate { lanes: { who: string; costUsd: number | null }[]; judgeUsd: number; totalUsd: number }
@@ -49,15 +49,15 @@ export function LanesEditor({ sub, readOnly, onChange }: { sub: Subtask; readOnl
     <div className="pe-lanes" data-testid={`pe-lanes-${sub.id}`}>
       <div className="pe-lanes-h">
         <b>排班</b>
-        <span className="muted small">各路在自己的工作树里同时办，办完门下省评分，你选一路合入</span>
+        <span className="muted small">各路在自己的工作树里同时办，办完审查者评分，你选一路合入</span>
       </div>
       {lanes.map((l, i) => (
         <div key={i} className="pe-lane" data-testid={`pe-lane-${sub.id}-${i}`}>
           <span className="pe-lane-k">{LANE_LABELS[i]}路</span>
           <select className="input sm" value={l.executor || 'self'} onChange={(e) => set(i, { executor: e.target.value, model: e.target.value === 'self' ? l.model : undefined })} data-testid={`pe-lane-exec-${sub.id}-${i}`}>
-            <option value="self">{AGENT_MAP[sub.dept]?.name ?? sub.dept}官员</option>
-            {usable.map((g) => <option key={g.id} value={g.id}>客卿 {g.name}</option>)}
-            {l.executor && l.executor !== 'self' && !usable.some((g) => g.id === l.executor) && <option value={l.executor}>客卿 {guestLabel(gi, l.executor)}（不可用）</option>}
+            <option value="self">{AGENT_MAP[sub.dept]?.name ?? sub.dept}Agent</option>
+            {usable.map((g) => <option key={g.id} value={g.id}>外部智能体 {g.name}</option>)}
+            {l.executor && l.executor !== 'self' && !usable.some((g) => g.id === l.executor) && <option value={l.executor}>外部智能体 {guestLabel(gi, l.executor)}（不可用）</option>}
           </select>
           {(l.executor || 'self') === 'self' ? (
             <ModelSelect value={l.model ?? null} onChange={(m) => set(i, { model: m })} allowDefault="本部的模型" className="input sm pe-lane-model" testid={`pe-lane-model-${sub.id}-${i}`} />
@@ -71,7 +71,7 @@ export function LanesEditor({ sub, readOnly, onChange }: { sub: Subtask; readOnl
       <div className="pe-lanes-f">
         {lanes.length < 3 && <button className="btn sm" onClick={() => onChange([...lanes, { executor: 'self' }])} data-testid={`pe-lane-add-${sub.id}`}><Icon name="plus" size={12} /> 再加一路</button>}
         <button className="btn sm" onClick={() => onChange(undefined)} data-testid={`pe-lanes-off-${sub.id}`}>取消排班</button>
-        {est && <span className="muted small" data-testid={`pe-lanes-est-${sub.id}`}>预估：这个子任务约 {fmtCost(est.totalUsd)}（含门下评比 {fmtCost(est.judgeUsd)}）{est.lanes.some((l) => l.costUsd === null) ? '，客卿的费用另计在它们自己的账号上' : ''}</span>}
+        {est && <span className="muted small" data-testid={`pe-lanes-est-${sub.id}`}>预估：这个子任务约 {fmtCost(est.totalUsd)}（含审查者评比 {fmtCost(est.judgeUsd)}）{est.lanes.some((l) => l.costUsd === null) ? '，外部智能体的费用另计在它们自己的账号上' : ''}</span>}
       </div>
     </div>
   );
@@ -80,7 +80,7 @@ export function LanesEditor({ sub, readOnly, onChange }: { sub: Subtask; readOnl
 /** Start 排班 for a subtask: its current executor as 甲路, the ministry's official as 乙路 (the emperor changes either). */
 export const startLanes = (sub: Subtask): LaneSpec[] => [{ executor: sub.executor || 'self' }, { executor: 'self' }];
 
-const STATUS: Record<SubtaskAttempts['status'], string> = { running: '各路办差中', judging: '门下评比中', choosing: '等你选一路', applied: '已合入', failed: '没有采用' };
+const STATUS: Record<SubtaskAttempts['status'], string> = { running: '各路办差中', judging: '审查者评比中', choosing: '等你选一路', applied: '已合入', failed: '没有采用' };
 
 /** Open the task tab on its 比试 page. */
 export function openAttempts(taskId: string) {
@@ -88,10 +88,10 @@ export function openAttempts(taskId: string) {
   openTaskTab(taskId);
 }
 
-/** 比试: each 排班 of the edict, its lanes side by side; pick one while 门下省's card waits. */
+/** 比试: each 排班 of the edict, its lanes side by side; pick one while 审查者's card waits. */
 export function AttemptsPanel({ task }: { task: Task }) {
   const list = [...(task.attempts ?? [])].reverse();
-  if (!list.length) return <div className="muted small pad">这道旨意没有排班。御览方案时，可在写入类子任务旁点「排班」让几路人马同时各办一份。</div>;
+  if (!list.length) return <div className="muted small pad">这个任务没有排班。确认计划时，可在写入类子任务旁点「排班」让几路人马同时各办一份。</div>;
   return (
     <div className="att-list" data-testid="attempts-panel">
       {list.map((rec) => <AttemptCard key={rec.id} task={task} rec={rec} />)}
@@ -134,7 +134,7 @@ function AttemptCard({ task, rec }: { task: Task; rec: SubtaskAttempts }) {
         <span className={`chip chip-sm ${rec.status === 'choosing' ? 'warn' : rec.status === 'applied' ? 'ok' : ''}`}>{STATUS[rec.status]}</span>
         <span className="muted small">排班 {rec.lanes.length} 路{rec.round > 1 ? ` · 第 ${rec.round} 轮` : ''}</span>
       </div>
-      {rec.judgeNote && <div className="att-note small"><Icon name="gavel" size={12} /> 门下省：{rec.judgeNote}</div>}
+      {rec.judgeNote && <div className="att-note small"><Icon name="gavel" size={12} /> 审查者：{rec.judgeNote}</div>}
       {rec.error && <div className="att-note small bad">{rec.error}</div>}
       <div className="att-lanes">
         {rec.lanes.map((l) => {
@@ -147,7 +147,7 @@ function AttemptCard({ task, rec }: { task: Task; rec: SubtaskAttempts }) {
                 <b>{l.label}路</b>
                 <span className="ellipsis">{whoText(gi, dept, l, short)}</span>
                 {isPick && <span className="chip chip-sm ok">已采用</span>}
-                {!isPick && isRec && <span className="chip chip-sm">门下推荐</span>}
+                {!isPick && isRec && <span className="chip chip-sm">审查者推荐</span>}
               </div>
               <div className="att-score">{l.score !== undefined ? <><b>{l.score}</b><span className="muted small"> 分</span></> : <span className="muted small">{n?.status === 'failed' ? '没有办成' : n?.status === 'running' ? '办差中…' : n?.status === 'done' ? '未评分' : '待开工'}</span>}</div>
               {l.comment && <div className="small">{l.comment}</div>}

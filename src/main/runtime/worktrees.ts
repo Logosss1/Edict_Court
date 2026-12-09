@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ApprovalChoice, EdictWorktree, Task, WorktreeAction, WorktreeFinishResult, WorktreeInfo, WorktreeStatus } from '../../shared/types';
-import { STATE_LABEL, TERMINAL } from '../../shared/court';
+import { PLAIN_STATE_LABEL, STATE_LABEL, TERMINAL } from '../../shared/court';
 import type { Runtime } from './runtime';
 import { now, sha256, truncate } from './util';
 import * as git from '../services/worktree';
@@ -56,7 +56,7 @@ export function serial<T>(rt: Runtime, key: string, fn: () => Promise<T>): Promi
   return run;
 }
 
-const missingReason = (w: EdictWorktree) => `独立工作树已丢失：${w.path} 不存在（可能被手动删除或移动）。可用 git worktree 恢复该目录后「解除阻塞」，或取消本旨意并在结案对话中丢弃它`;
+const missingReason = (w: EdictWorktree) => `独立工作树已丢失：${w.path} 不存在（可能被手动删除或移动）。可用 git worktree 恢复该目录后「解除阻塞」，或取消本任务并在完成对话中丢弃它`;
 
 // ───────────────────────── creation (when the edict leaves triage) ─────────────────────────
 function wantsWorktree(rt: Runtime, t: Task): boolean {
@@ -87,7 +87,7 @@ async function ensureWorktree(rt: Runtime, t: Task): Promise<void> {
   const repo = await git.repoOf(dir);
   if (!repo) return; // not a git repository: works in the open folder, queued like before
   if (!repo.head) {
-    rt.activity('log', '工作区是 git 仓库但还没有任何提交，无法建立独立工作树：本旨意在主工作区执行（同一工作区的旨意依次执行）', { taskId: t.id });
+    rt.activity('log', '工作区是 git 仓库但还没有任何提交，无法建立独立工作树：本任务在主工作区执行（同一工作区的任务依次执行）', { taskId: t.id });
     return;
   }
   const head = repo.head;
@@ -105,7 +105,7 @@ async function ensureWorktree(rt: Runtime, t: Task): Promise<void> {
       await git.addWorktree(repo.root, target, branch, head);
     } catch (e) {
       rt.audit.record('system', 'worktree_failed', { error: truncate((e as Error).message, 300), repoRoot: repo.root }, t.id);
-      rt.activity('error', `独立工作树创建失败（${(e as Error).message}），本旨意改在主工作区执行`, { taskId: t.id });
+      rt.activity('error', `独立工作树创建失败（${(e as Error).message}），本任务改在主工作区执行`, { taskId: t.id });
       return;
     }
     const dirty = await git.dirtyFiles(repo.root);
@@ -116,8 +116,8 @@ async function ensureWorktree(rt: Runtime, t: Task): Promise<void> {
     await assignPorts(rt, t.worktree);
     const ports = t.worktree.ports;
     rt.audit.record('system', 'worktree_created', { path: target, branch, base: head, baseBranch: repo.branch, repoRoot: repo.root, sub: sub || null, links, dirtyBase: dirty.length, ports: ports ? `${ports.from}-${ports.to}` : null }, t.id);
-    rt.activity('log', `本旨意在独立工作树中执行：分支 ${branch}（基于 ${repo.branch ?? 'HEAD'} @ ${head.slice(0, 7)}），目录 ${target}。与同一仓库的其他旨意互不干扰，结案时再定合并、保留或丢弃${links.length ? `；已链接依赖目录 ${links.join('、')}` : ''}${ports ? `；独占端口 ${ports.from}–${ports.to}` : ''}`, { taskId: t.id, data: { worktree: target, branch } });
-    if (dirty.length) rt.activity('log', `⚠ 主工作区有 ${dirty.length} 处未提交的改动（${dirty.slice(0, 5).join('、')}${dirty.length > 5 ? ' 等' : ''}）：本旨意基于最后一次提交 ${head.slice(0, 7)} 工作，这些未提交的改动不包含在内`, { taskId: t.id });
+    rt.activity('log', `本任务在独立工作树中执行：分支 ${branch}（基于 ${repo.branch ?? 'HEAD'} @ ${head.slice(0, 7)}），目录 ${target}。与同一仓库的其他任务互不干扰，完成时再定合并、保留或丢弃${links.length ? `；已链接依赖目录 ${links.join('、')}` : ''}${ports ? `；独占端口 ${ports.from}–${ports.to}` : ''}`, { taskId: t.id, data: { worktree: target, branch } });
+    if (dirty.length) rt.activity('log', `⚠ 主工作区有 ${dirty.length} 处未提交的改动（${dirty.slice(0, 5).join('、')}${dirty.length > 5 ? ' 等' : ''}）：本任务基于最后一次提交 ${head.slice(0, 7)} 工作，这些未提交的改动不包含在内`, { taskId: t.id });
     rt.touch(t);
     // cancelled while git was busy: onTerminal saw no worktree, so ask here
     if (TERMINAL.includes(t.state)) raiseWorktreeCard(rt, t);
@@ -131,15 +131,15 @@ async function ensureWorktree(rt: Runtime, t: Task): Promise<void> {
 
 // ───────────────────────── 结案: merge / keep / discard ─────────────────────────
 /** Commit message for the worktree's changes: the emperor's own first line (结案 dialog) or the title, then the edict. */
-const commitMessage = (t: Task, subject?: string) => `${subject?.trim().split('\n')[0].slice(0, 200) || `${t.title}（旨意 ${t.id}）`}\n\n由 Edict 旨意 ${t.id} 在独立工作树 ${t.worktree?.branch ?? ''} 中完成。\n\n${truncate(t.edict, 1500, '…')}`;
-const mergeMessage = (t: Task) => `合并旨意 ${t.id}：${t.title}`;
+const commitMessage = (t: Task, subject?: string) => `${subject?.trim().split('\n')[0].slice(0, 200) || `task: ${t.title}`}\n\nEdict task ${t.id}, done in worktree ${t.worktree?.branch ?? ''}.\n\n${truncate(t.edict, 1500, '…')}`;
+const mergeMessage = (t: Task) => `Merge task ${t.id}: ${t.title}`;
 
 /** Merge (commit + git merge --no-ff into the main checkout), keep the branch, or discard it. Idempotent. */
 export async function finishWorktree(rt: Runtime, taskId: string, action: WorktreeAction, actor = 'emperor', o: { message?: string } = {}): Promise<WorktreeFinishResult> {
   if (!ACTIONS.includes(action)) throw new Error(`未知的处理方式：${action}`);
   const t = rt.getTask(taskId);
   const w = t.worktree;
-  if (!w) throw new Error('此旨意没有独立工作树');
+  if (!w) throw new Error('此任务没有独立工作树');
   return serial(rt, `repo:${w.repoRoot}`, () => finishLocked(rt, t, w, action, actor, o.message));
 }
 
@@ -150,12 +150,17 @@ async function finishLocked(rt: Runtime, t: Task, w: EdictWorktree, action: Work
   if (w.status === 'discarded' && action === 'discard') return res(true, `工作树已丢弃，分支 ${w.branch} 已删除`);
   if (w.status === 'kept' && action === 'keep') return res(true, `分支 ${w.branch} 已保留`);
   if (w.status === 'merged' || w.status === 'discarded') throw new Error(`工作树${STATUS_LABEL[w.status]}，不能再${ACTION_LABEL[action]}`);
-  if (w.status === 'active' && !TERMINAL.includes(t.state)) throw new Error(`旨意尚在「${STATE_LABEL[t.state]}」：结案或取消后才能处理它的工作树`);
-  if (action === 'merge' && w.status === 'active' && t.state !== 'Done') throw new Error('旨意已取消：只能保留分支或丢弃（保留后仍可再合并该分支）');
+  if (w.status === 'active' && !TERMINAL.includes(t.state)) throw new Error(`任务尚在「${PLAIN_STATE_LABEL[t.state]}」：完成或取消后才能处理它的工作树`);
+  if (action === 'merge' && w.status === 'active' && t.state !== 'Done') throw new Error('任务已取消：只能保留分支或丢弃（保留后仍可再合并该分支）');
   // every action removes the directory: not while it is open as the workspace (opened from Source Control)
   if (w.status === 'active' && rt.workspace && (samePath(rt.workspace.root, w.path) || inside(w.path, rt.workspace.root))) return res(false, `工作树 ${w.path} 是当前打开的工作区：请先切换到其他文件夹再${ACTION_LABEL[action]}`);
   rt.audit.record(actor, 'worktree_finish', { action, from: w.status, branch: w.branch, path: w.path }, t.id);
   try {
+    if (action === 'merge' && w.status === 'active' && w.conflicts?.length && fs.existsSync(w.path)) {
+      // slim: the conflict was put into the worktree last time — merge only once it is fixed there
+      const left = git.filesWithMarkers(w.path, w.conflicts);
+      if (left.length) return res(false, `还有冲突没解决：${left.join('、')}。在编辑器中打开工作树，改好后再点合并`);
+    }
     if (w.status === 'active' && action !== 'discard' && fs.existsSync(w.path)) {
       const c = await git.commitAll(w.path, commitMessage(t, message), w.links);
       if (c.commit) {
@@ -170,6 +175,23 @@ async function finishLocked(rt: Runtime, t: Task, w: EdictWorktree, action: Work
         w.conflicts = m.files;
         w.error = m.message;
         rt.audit.record('system', 'worktree_merge_failed', { branch: w.branch, reason: m.reason, files: m.files }, t.id);
+        // slim: put the conflict into the worktree, where it can be fixed in an editor; then 合并 again
+        if (m.reason === 'conflict' && w.status === 'active' && fs.existsSync(w.path)) {
+          const into = await git.mergeIntoWorktree(w.path, await git.headCommit(w.repoRoot)).catch((e: Error) => ({ ok: false, files: [] as string[], message: e.message }));
+          if (into.ok) {
+            w.conflicts = undefined;
+            w.error = undefined;
+            rt.activity('log', `主工作区的新改动已自动并入工作树（没有冲突），再合并一次即可`, { taskId: t.id });
+            rt.touch(t);
+            return res(false, `主工作区有了新改动，已自动并入工作树，请再点一次合并`);
+          }
+          if (into.files.length) {
+            w.conflicts = into.files;
+            rt.activity('error', `合并有冲突：${into.files.join('、')}。冲突已放进工作树 ${w.path}，在编辑器中打开改好后再合并；主工作区没动`, { taskId: t.id });
+            rt.touch(t);
+            return res(false, `合并有冲突：${into.files.join('、')}。点「在编辑器中打开」改好冲突，再点合并；主工作区没动`);
+          }
+        }
         rt.activity('error', `合并未完成：${m.message}。主工作区未改动，分支 ${w.branch} 仍保留`, { taskId: t.id });
         rt.touch(t);
         return res(false, `${m.message}。主工作区未改动，分支 ${w.branch} 已保留`);
@@ -193,7 +215,7 @@ async function finishLocked(rt: Runtime, t: Task, w: EdictWorktree, action: Work
       action === 'merge' ? (w.mergeCommit ? `已把分支 ${w.branch} 合并进主工作区${w.baseBranch ? `（${w.baseBranch}）` : ''}，合并提交 ${w.mergeCommit.slice(0, 7)}` : `分支 ${w.branch} 没有新的改动，无需合并`)
       : action === 'keep' ? `已保留分支 ${w.branch}${w.commit ? `（最新提交 ${w.commit.slice(0, 7)}）` : ''}，工作树目录已移除`
       : `已丢弃工作树并删除分支 ${w.branch}`;
-    rt.activity('human', `结案处理工作树：${msg}`, { taskId: t.id });
+    rt.activity('human', `完成时处理工作树：${msg}`, { taskId: t.id });
     return res(true, msg);
   } catch (e) {
     w.error = (e as Error).message;
@@ -243,16 +265,16 @@ export function raiseWorktreeCard(rt: Runtime, t: Task, note?: string) {
     `分支：${w.branch}（基于 ${w.baseBranch ?? 'HEAD'} @ ${w.base.slice(0, 7)}）`,
     `工作树：${w.path}${exists ? '' : '（目录已不存在）'}`,
     `系统记录的改动：${files.length ? `${files.length} 个文件 — ${files.slice(0, 12).join('、')}${files.length > 12 ? ' 等' : ''}` : '无'}`,
-    w.dirtyBase ? `注意：建立工作树时主工作区有 ${w.dirtyBase} 处未提交的改动，未包含在本旨意中` : '',
+    w.dirtyBase ? `注意：建立工作树时主工作区有 ${w.dirtyBase} 处未提交的改动，未包含在本任务中` : '',
     note ? `上次处理未完成：${note}` : '',
   ].filter(Boolean).join('\n');
   let settle!: (r: WorktreeFinishResult | null) => void;
   const settled = new Promise<WorktreeFinishResult | null>((r) => (settle = r));
   const decision = rt.requestDecision({
     kind: 'worktree', taskId: t.id, agentId: 'shangshu', tool: 'worktree',
-    summary: done ? `旨意结案：「${t.title}」的改动如何处理？` : `旨意已取消：「${t.title}」的工作树如何处理？`,
+    summary: done ? `任务完成：「${t.title}」的改动如何处理？` : `任务已取消：「${t.title}」的工作树如何处理？`,
     detail, risk: 'normal',
-    reason: done ? '本旨意在独立 git 工作树中完成，改动还没有进入主工作区。' : '旨意已取消，工作树里可能留有未完成的改动。',
+    reason: done ? '本任务在独立 git 工作树中完成，改动还没有进入主工作区。' : '任务已取消，工作树里可能留有未完成的改动。',
     choices,
   });
   const ap = [...rt.approvals.values()].reverse().find((a) => a.kind === 'worktree' && a.taskId === t.id && a.status === 'pending');
@@ -266,7 +288,7 @@ export function raiseWorktreeCard(rt: Runtime, t: Task, note?: string) {
     } else if (!st(rt).quiet.delete(ap.id) && w.status === 'active' && rt.tasks.has(t.id)) {
       // answered without one of the three choices (plain 准许 / 驳回): nothing is merged or deleted
       rt.audit.record('emperor', 'worktree_deferred', { branch: w.branch, path: w.path, choice: d.choice }, t.id);
-      rt.activity('log', `未选择工作树的处理方式：改动仍在 ${w.path}（分支 ${w.branch}），可稍后在旨意详情中合并、保留分支或丢弃（重启 Edict 后会再次询问）`, { taskId: t.id });
+      rt.activity('log', `未选择工作树的处理方式：改动仍在 ${w.path}（分支 ${w.branch}），可稍后在任务详情中合并、保留分支或丢弃（重启 Edict 后会再次询问）`, { taskId: t.id });
     }
     const ag = rt.agents.get('shangshu');
     if (ag?.status === 'waiting' && ag.activity === `等待批准：${ap.summary}`) rt.setAgent('shangshu', { status: 'idle', activity: '' });
@@ -307,12 +329,12 @@ export async function worktreeOnDelete(rt: Runtime, t: Task, choice?: 'discard' 
   if (c) closeCard(rt, c.apId);
   if (choice) {
     const r = await finishWorktree(rt, t.id, choice);
-    if (!r.ok) throw new Error(`工作树${ACTION_LABEL[choice]}失败，旨意未删除：${r.message}`);
+    if (!r.ok) throw new Error(`工作树${ACTION_LABEL[choice]}失败，任务未删除：${r.message}`);
     return { message: r.message, worktree: { path: w.path, branch: w.branch, status: w.status } };
   }
   rt.forgetWorkspace(edictDir(w)); // stop its language servers; the folder itself stays
   rt.audit.record('emperor', 'worktree_left', { path: w.path, branch: w.branch }, t.id);
-  const message = `旨意已删除；它的工作树仍保留在 ${w.path}（分支 ${w.branch}），可在源代码管理的工作树列表中打开或移除`;
+  const message = `任务已删除；它的工作树仍保留在 ${w.path}（分支 ${w.branch}），可在源代码管理的工作树列表中打开或移除`;
   rt.toast('info', message);
   return { message, worktree: { path: w.path, branch: w.branch, status: 'active' } };
 }
@@ -415,7 +437,7 @@ export async function worktreeRemove(rt: Runtime, p: string, o: { deleteBranch?:
   if (e.main) throw new Error('不能移除仓库的主工作区');
   if (e.current) throw new Error('这是当前打开的工作区：请先切换到其他文件夹再移除');
   const owner = [...rt.tasks.values()].find((t) => t.worktree?.status === 'active' && samePath(t.worktree.path, e.path));
-  if (owner) throw new Error(TERMINAL.includes(owner.state) ? `旨意 ${owner.id}「${owner.title}」已结案：请在它的结案对话中选择合并、保留分支或丢弃` : `旨意 ${owner.id}「${owner.title}」正在使用这个工作树，结案后再处理`);
+  if (owner) throw new Error(TERMINAL.includes(owner.state) ? `任务 ${owner.id}「${owner.title}」已完成：请在它的完成对话中选择合并、保留分支或丢弃` : `任务 ${owner.id}「${owner.title}」正在使用这个工作树，完成后再处理`);
   const links = e.exists && e.managed ? git.DEP_LINKS.filter((n) => isLink(path.join(e.path, n))) : [];
   if (e.exists) {
     const dirty = await git.dirtyFiles(e.path, links);

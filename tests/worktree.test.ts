@@ -128,15 +128,15 @@ test('an edict on a git repo works in its own worktree; the main checkout stays 
   // 结案 → card with 合并 / 保留分支 / 丢弃
   const card = await close(rt, t);
   assert.deepEqual(card.choices!.map((c) => c.id), ['merge', 'keep', 'discard']);
-  assert.match(card.summary, /结案/);
+  assert.match(card.summary, /任务完成/);
   assert.match(card.detail, new RegExp(`edict/${id}`));
   assert.ok(rt.memorials.get(id)!.artifacts.some((a) => a.path === 'greet.js' && a.sha256.length === 64), 'artifacts hashed from the worktree');
-  await assert.rejects(worktreeRemove(rt, w.path, { force: true }), /结案对话/);
+  await assert.rejects(worktreeRemove(rt, w.path, { force: true }), /完成对话/);
   rt.decideApproval(card.id, true, 'emperor', 'merge');
   await settled(rt, t, 'merged');
   assert.equal(fs.readFileSync(path.join(repo, 'greet.js'), 'utf8'), "exports.greet = (n) => `Hello, ${n}`;\n");
   assert.ok(fs.existsSync(path.join(repo, 'greet.test.js')));
-  assert.equal(gitc(repo, 'log', '-1', '--format=%s'), `合并旨意 ${id}：${t.title}`);
+  assert.equal(gitc(repo, 'log', '-1', '--format=%s'), `Merge task ${id}: ${t.title}`);
   assert.equal(gitc(repo, 'rev-list', '--parents', '-n', '1', 'HEAD').split(' ').length, 3, '--no-ff merge commit');
   assert.ok(!gitc(repo, 'ls-tree', '-r', '--name-only', 'HEAD').split('\n').some((p) => p.startsWith('node_modules')), 'the link was never committed');
   assert.equal(gitc(repo, 'status', '--porcelain'), '');
@@ -204,7 +204,7 @@ test('保留分支 and 丢弃; a kept branch can be merged later; Cancelled edic
   const kb = keep.worktree!.branch;
   assert.ok(!fs.existsSync(keep.worktree!.path));
   assert.match(gitc(repo, 'show', `${kb}:greet.js`), /Hello/);
-  assert.match(gitc(repo, 'log', '-1', '--format=%B', kb), new RegExp(`旨意 ${keep.id}`));
+  assert.match(gitc(repo, 'log', '-1', '--format=%B', kb), new RegExp(`Edict task ${keep.id}`));
   assert.ok(!fs.existsSync(path.join(repo, 'greet.js')));
   assert.equal((await worktreeFinish(rt, keep.id, 'keep')).status, 'kept', 'idempotent');
   // discard: directory and branch gone
