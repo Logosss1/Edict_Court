@@ -40,7 +40,7 @@ export function StateChip({ state, small }: { state: TaskState; small?: boolean 
 }
 
 export function AgentChip({ id, small }: { id: AgentId | 'emperor' | 'system'; small?: boolean }) {
-  if (id === 'emperor') return <span className={`chip ${small ? 'chip-sm' : ''}`} style={{ color: '#e8b64c', borderColor: '#e8b64c66' }}>👑 皇上</span>;
+  if (id === 'emperor') return <span className={`chip ${small ? 'chip-sm' : ''}`} style={{ color: '#e8b64c', borderColor: '#e8b64c66' }}>👑 你</span>;
   if (id === 'system') return <span className={`chip ${small ? 'chip-sm' : ''}`}>⚙︎ 系统</span>;
   const a = AGENT_MAP[id];
   if (!a) return <span className="chip">{id}</span>;

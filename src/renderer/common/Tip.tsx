@@ -64,7 +64,7 @@ export function TipLayer() {
   );
 }
 
-/** spread onto an element: tip('旨意看板', '所有旨意按状态分列', '⌘1') */
+/** spread onto an element: tip('任务', '所有任务按状态分列', '⌘1') */
 export function tip(title: string, desc?: string, kbd?: string, side?: Side) {
   return { 'data-tip': title, 'data-tip-desc': desc, 'data-tip-key': kbd, 'data-tip-side': side, 'aria-label': title };
 }

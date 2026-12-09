@@ -24,7 +24,8 @@ import type { PreviewHostResult, PreviewRenderOptions } from '../services/previe
 import { McpManager } from '../mcp/manager';
 import { LspManager, loadLspConfig, saveLspConfig, type LspConfig } from '../lsp/manager';
 import { DesignStore } from './designs';
-import { ScheduleStore } from './scheduler';
+import { ModelStopper } from './modelStop';
+import { cleanStopWhenDone } from '../../shared/localModel';
 import type { SubmitInput, SubmitResult } from './orchestrator';
 import { edictDir, raiseWorktreeCard, recoverWorktrees } from './worktrees';
 import { dropLaneTrees, laneOf } from './attempts';
@@ -53,6 +54,9 @@ export interface RuntimeOptions {
   previewPage?: (url: string, o: PreviewRenderOptions) => Promise<PreviewHostResult>;
   /** Open an https (or loopback http) URL in the system browser — MCP OAuth login (desktop: shell.openExternal). */
   openExternal?: (url: string) => void | Promise<void>;
+  /** 办完关模型: how long after an edict ends to stop a local model (default 10 s), and how processes are ended (tests) */
+  modelStopDelayMs?: number;
+  stopProcesses?: (texts: string[]) => Promise<void>;
 }
 
 type PersistedState = PersistedStateLike;
@@ -109,7 +113,8 @@ export class Runtime {
   readonly mcp: McpManager = new McpManager(this);
   readonly designs: DesignStore = new DesignStore(this);
   /** 定时旨意 (2.1) */
-  readonly schedules: ScheduleStore = new ScheduleStore(this);
+  /** 办完关模型: in-flight calls per service, and stopping local models once edicts are done */
+  readonly stopper: ModelStopper = new ModelStopper(this);
   totals: Usage = emptyUsage();
   seqByDay: Record<string, number> = {};
   workspace: Workspace | null = null;
@@ -219,7 +224,6 @@ export class Runtime {
     const rep = this.store.openReport;
     if (rep?.imported) this.audit.record('system', 'storage_migrated', { from: rep.imported.from, counts: rep.imported.counts as unknown as Record<string, unknown>, backupDir: rep.backupDir ?? null });
     this.designs.load();
-    this.schedules.load();
     this.recoverInterrupted();
     if (this.settings.lastWorkspace && fs.existsSync(this.settings.lastWorkspace)) {
       try {
@@ -329,7 +333,7 @@ export class Runtime {
       skills: this.skills,
       mcp: this.mcp.list(),
       designs: this.designs.list(),
-      schedules: this.schedules.all(),
+      schedules: [],
       templates: TEMPLATES,
       workspace: this.workspace?.root ?? null,
       dataDir: this.opts.dataDir,
@@ -606,6 +610,7 @@ export class Runtime {
     this.activity('state', `${STATE_LABEL[from]} → ${STATE_LABEL[to]}${remark ? `：${remark}` : ''}`, { taskId: task.id, data: { from, to, actor } });
     this.touch(task);
     if (TERMINAL.includes(to)) this.onTerminal(task);
+    if (TERMINAL.includes(to) || to === 'Blocked') this.stopper.edictEnded(task);
   }
 
   getTask(id: string): Task {
@@ -774,7 +779,12 @@ export class Runtime {
    */
   modeFor(task?: Task | null): PermissionMode {
     const m = task?.permissionMode;
-    if (!task || !m) return this.settings.permissionMode;
+    if (!task || !m) {
+      // slim: an edict working in its own git worktree may run commands too — nothing reaches your checkout until
+      // you merge, and high-risk commands still ask (decide() keeps them at 'ask' in every mode)
+      if (this.settings.permissionMode === 'auto-edit' && task?.worktree?.status === 'active' && this.settings.worktreeAutoCommands !== false && !task.plan?.subtasks.some((x) => x.lanes?.length)) return 'auto'; // 排班 lanes keep asking (their 比试 flow stalls under 全自动, also in 2.2.0)
+      return this.settings.permissionMode;
+    }
     if (task.schedule?.permission === 'worktree' && task.worktree?.status !== 'active') return 'ask';
     return m;
   }
@@ -1238,9 +1248,10 @@ export class Runtime {
     const id = cfg.id || uid('pv');
     const clean: ProviderConfig = {
       id, name: cfg.name || '未命名服务', preset: cfg.preset || 'custom', protocol: cfg.protocol, baseUrl: (cfg.baseUrl || '').trim(),
-      models: (cfg.models || []).filter((m) => m.id?.trim()).map((m) => ({ id: m.id.trim(), label: m.label, inputPrice: +m.inputPrice || 0, outputPrice: +m.outputPrice || 0, cachedInputPrice: m.cachedInputPrice === undefined || m.cachedInputPrice === null || (m.cachedInputPrice as unknown) === '' ? undefined : +m.cachedInputPrice, contextWindow: +m.contextWindow || 128000, maxOutputTokens: m.maxOutputTokens ? Math.max(256, +m.maxOutputTokens) : undefined, reasoning: sanitizeReasoning(m.reasoning), ...(cleanSampling(m.sampling) ? { sampling: cleanSampling(m.sampling) } : {}) })),
+      models: (cfg.models || []).filter((m) => m.id?.trim()).map((m) => ({ id: m.id.trim(), label: m.label, inputPrice: +m.inputPrice || 0, outputPrice: +m.outputPrice || 0, cachedInputPrice: m.cachedInputPrice === undefined || m.cachedInputPrice === null || (m.cachedInputPrice as unknown) === '' ? undefined : +m.cachedInputPrice, contextWindow: +m.contextWindow || 128000, maxOutputTokens: m.maxOutputTokens ? Math.max(256, +m.maxOutputTokens) : undefined, reasoning: sanitizeReasoning(m.reasoning), ...(cleanSampling(m.sampling) ? { sampling: cleanSampling(m.sampling) } : {}), ...(typeof m.vision === 'boolean' ? { vision: m.vision } : {}) })),
       hasKey: false, extraHeaders: cfg.extraHeaders, replayReasoning: !!cfg.replayReasoning, enabled: cfg.enabled !== false,
       ...(typeof cfg.showPrices === 'boolean' ? { showPrices: cfg.showPrices } : {}),
+      ...(cleanStopWhenDone(cfg.stopWhenDone) ? { stopWhenDone: cleanStopWhenDone(cfg.stopWhenDone) } : {}),
     };
     if (apiKey !== undefined && apiKey !== null) {
       if (apiKey === '') this.opts.secrets.delete(`provider:${id}`);
@@ -1439,7 +1450,7 @@ export class Runtime {
   }
 
   dispose() {
-    this.schedules.stop();
+    this.stopper.dispose();
     this.mcp.dispose();
     void this.lsp.dispose();
     for (const m of this.lspByRoot.values()) void m.dispose();
@@ -1514,6 +1525,7 @@ export function buildMemorial(task: Task): Memorial {
     });
     stages.splice(stages.length - 1, 0, { key: 'attempts', label: '排班比试', at: task.attempts[0].at, items });
   }
+  // 2.2 执事: every dispatch, its result and cost
   // 2.1 需求对照: every acceptance criterion, its verdict and the evidence
   const checklist = checklistItems(task);
   if (checklist.length) stages.splice(stages.length - 1, 0, { key: 'requirements', label: '需求对照', at: task.requirementChecks?.at(-1)?.at ?? firstAt(byKind('plan')), items: checklist });

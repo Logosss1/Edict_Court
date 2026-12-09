@@ -8,7 +8,7 @@ import { createCourtGame, type CourtGame } from './game';
 import type { CourtModel, CourtView, SceneKey, Weather } from './game/model';
 import { dayKey, isMorning, tickSession, type Session } from './game/schedule';
 import type { Activity, AgentId, Task, Tier } from '../../shared/types';
-import { AGENT_MAP, MINISTRIES, STATE_LABEL, TERMINAL, TIER_SHORT } from '../../shared/court';
+import { AGENT_MAP, MINISTRIES, STATE_LABEL, TERMINAL, PICK_TIERS, TIER_SHORT } from '../../shared/court';
 import { statusLabel } from '../panels/Monitor';
 import { cue, setSound } from './ambient';
 import { AgentDialog } from './AgentDialog';
@@ -592,7 +592,7 @@ function EmperorBox({ debateId }: { debateId: string | null }) {
           )}
           {mode === 'edict' && !custom && (
             <span className="px-sub">
-              {(['solo', 'lite', 'full'] as Tier[]).map((t) => (
+              {PICK_TIERS.map((t) => (
                 <button key={t} className={`px-btn sm ${tier === t ? 'on' : ''}`} onClick={() => setTier(t)}>{TIER_SHORT[t]}</button>
               ))}
             </span>

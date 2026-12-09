@@ -1,4 +1,4 @@
-// 省部调度 Monitor + 官员总览 Officials
+// 省部调度 Monitor + Agent总览 Officials
 import { useStore, setUI, selectTask } from '../store';
 import { AGENTS, AGENT_MAP, KANBAN_COLUMNS, MINISTRIES, STATE_COLOR } from '../../shared/court';
 import { call } from '../api';
@@ -22,7 +22,7 @@ export function Monitor() {
       <div className="panel-head"><h2><Icon name="monitor" size={18} /> 省部调度</h2></div>
       <div className="grid-2">
         <section className="card">
-          <h3>各状态旨意</h3>
+          <h3>各状态任务</h3>
           {counts.map((c) => (
             <div key={c.key} className="hbar">
               <span className="hbar-label">{c.label}</span>
@@ -32,7 +32,7 @@ export function Monitor() {
           ))}
         </section>
         <section className="card">
-          <h3>六部负载（子任务数 · 执行中）</h3>
+          <h3>执行者负载（子任务数 · 执行中）</h3>
           {deptLoad.map((d) => (
             <div key={d.id} className="hbar">
               <span className="hbar-label">{AGENT_MAP[d.id].emoji} {AGENT_MAP[d.id].name}</span>
@@ -92,7 +92,7 @@ export function Officials() {
   };
   return (
     <div className="panel">
-      <div className="panel-head"><h2><Icon name="users" size={18} /> 官员总览</h2></div>
+      <div className="panel-head"><h2><Icon name="users" size={18} /> Agent总览</h2></div>
       <section className="card">
         <h3>Token 消耗排行</h3>
         {ranked.map(({ m, a }, i) => (
@@ -104,7 +104,7 @@ export function Officials() {
         ))}
       </section>
       <table className="table">
-        <thead><tr><th>官员</th><th>职责</th><th>状态</th><th>完成</th><th>会话</th><th>调用</th><th>缓存命中</th><th>费用</th><th>模型</th></tr></thead>
+        <thead><tr><th>Agent</th><th>职责</th><th>状态</th><th>完成</th><th>会话</th><th>调用</th><th>缓存命中</th><th>费用</th><th>模型</th></tr></thead>
         <tbody>
           {rows.map(({ m, a }) => (
             <tr key={m.id}>
@@ -121,7 +121,7 @@ export function Officials() {
           ))}
         </tbody>
       </table>
-      <p className="muted small">每位官员的模型可在「模型配置 → 官员独立模型」中热切换，下一次调用即生效。</p>
+      <p className="muted small">每位Agent的模型可在「模型配置 → Agent独立模型」中热切换，下一次调用即生效。</p>
       <button className="link" onClick={() => void call('snapshot')}>刷新</button>
     </div>
   );

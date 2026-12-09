@@ -54,7 +54,7 @@ export function GuestsPage() {
     <Page
       icon="users"
       title="外部智能体（客卿）"
-      lead="本机装好的其他编程智能体可以请来当客卿，替六部办子任务。它们只在旨意自己的工作树里干活，读写文件、执行命令都走 Edict 的权限和沙箱，自带工具改的文件也会记进改动列表、可以撤回。费用记在它们自己的账号上。Edict 只用已经装好并登录过的，从不替你安装或登录。"
+      lead="本机装好的其他编程智能体可以请来当客卿，替执行者办子任务。它们只在任务自己的工作树里干活，读写文件、执行命令都走 Edict 的权限和沙箱，自带工具改的文件也会记进改动列表、可以撤回。费用记在它们自己的账号上。Edict 只用已经装好并登录过的，从不替你安装或登录。"
       testid="settings-guests"
       actions={
         <button className="btn sm" onClick={() => void load().then(() => toast('已重新检测本机的智能体', 'success'))} {...tip('重新检测', '刚装好的智能体点这里就能用上')} data-testid="guest-redetect">
@@ -70,14 +70,14 @@ export function GuestsPage() {
             {guests.map((g) => <GuestRow key={g.id} g={g} reload={load} />)}
           </Sec>
           <AddGuest reload={load} />
-          <Sec title="六部默认由谁办" note="· 中书省的方案里也可以逐个子任务改；客卿没法接手时自动退回本部官员" testid="guest-defaults">
+          <Sec title="执行者默认由谁办" note="· 规划者的方案里也可以逐个子任务改；客卿没法接手时自动退回本部Agent" testid="guest-defaults">
             {MINISTRIES.map((m) => {
               const cur = defaults[m] ?? '';
               const gone = cur && !guests.some((g) => g.id === cur);
               return (
                 <Row key={m} label={<>{AGENT_MAP[m].emoji} {AGENT_MAP[m].name}</>} desc={AGENT_MAP[m].duty}>
                   <select className="input sm guest-sel" value={cur} onChange={(e) => setDefault(m, e.target.value)} aria-label={`${AGENT_MAP[m].name}默认由谁办`} data-testid={`guest-dept-${m}`}>
-                    <option value="">本部官员自己办</option>
+                    <option value="">本部Agent自己办</option>
                     {guests.filter((g) => g.enabled || g.id === cur).map((g) => (
                       <option key={g.id} value={g.id}>客卿 {g.name}{g.found ? '' : '（本机没找到）'}</option>
                     ))}
@@ -88,9 +88,9 @@ export function GuestsPage() {
             })}
             {!usable.length && <div className="guest-foot muted">本机还没有可用的客卿：先按上面的命令装一个并登录，再点「重新检测」。</div>}
           </Sec>
-          <Sec title="排班（多次尝试）" note="· 一个写入类子任务让两三路人马各在自己的工作树里同时办，门下省评分后你选一路合入" testid="guest-attempts">
-            <Row label="Court Lite 也可以排班" desc="Full Court 的方案里总有「排班」按钮；打开后 Court Lite 也有。Solo 不排班。每多一路就多一份费用，客卿的费用记在它们自己的账号上。">
-              <Toggle on={!!st.settings.attemptsInLite} onChange={(on) => void call('setGuestDefaults', { attemptsInLite: on }).then(load).catch((e: Error) => toast(e.message, 'error'))} label="Court Lite 也可以排班" testid="guest-attempts-lite" />
+          <Sec title="排班（多次尝试）" note="· 一个写入类子任务让两三路人马各在自己的工作树里同时办，审查者评分后你选一路合入" testid="guest-attempts">
+            <Row label="制衡 也可以排班" desc="完整三省 的方案里总有「排班」按钮；打开后 制衡 也有。Solo 不排班。每多一路就多一份费用，客卿的费用记在它们自己的账号上。">
+              <Toggle on={!!st.settings.attemptsInLite} onChange={(on) => void call('setGuestDefaults', { attemptsInLite: on }).then(load).catch((e: Error) => toast(e.message, 'error'))} label="制衡 也可以排班" testid="guest-attempts-lite" />
             </Row>
           </Sec>
         </>
@@ -144,7 +144,7 @@ function GuestRow({ g, reload }: { g: GuestStatus; reload: () => Promise<void> }
           <button className={`btn sm ${panel ? 'on' : ''}`} onClick={() => setPanel(!panel)} {...tip(custom ? '启动命令' : '指定命令', custom ? '改这位客卿的启动命令' : '不用自动检测，改用你指定的程序和参数')} data-testid={`guest-cmd-${g.id}`}>
             {custom ? '启动命令' : g.overridden ? '自定义命令' : '指定命令…'}
           </button>
-          {custom && <button className="btn sm" onClick={remove} {...tip('删除', '从名册里删掉；六部默认用它的会改回本部官员')} data-testid={`guest-remove-${g.id}`}><Icon name="trash" size={12} /></button>}
+          {custom && <button className="btn sm" onClick={remove} {...tip('删除', '从名册里删掉；执行者默认用它的会改回本部Agent')} data-testid={`guest-remove-${g.id}`}><Icon name="trash" size={12} /></button>}
           <Toggle on={g.enabled} onChange={toggle} label={`启用 ${g.name}`} testid={`guest-toggle-${g.id}`} />
         </div>
       </div>

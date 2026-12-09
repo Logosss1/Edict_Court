@@ -156,6 +156,11 @@ async function finishLocked(rt: Runtime, t: Task, w: EdictWorktree, action: Work
   if (w.status === 'active' && rt.workspace && (samePath(rt.workspace.root, w.path) || inside(w.path, rt.workspace.root))) return res(false, `工作树 ${w.path} 是当前打开的工作区：请先切换到其他文件夹再${ACTION_LABEL[action]}`);
   rt.audit.record(actor, 'worktree_finish', { action, from: w.status, branch: w.branch, path: w.path }, t.id);
   try {
+    if (action === 'merge' && w.status === 'active' && w.conflicts?.length && fs.existsSync(w.path)) {
+      // slim: the conflict was put into the worktree last time — merge only once it is fixed there
+      const left = git.filesWithMarkers(w.path, w.conflicts);
+      if (left.length) return res(false, `还有冲突没解决：${left.join('、')}。在编辑器中打开工作树，改好后再点合并`);
+    }
     if (w.status === 'active' && action !== 'discard' && fs.existsSync(w.path)) {
       const c = await git.commitAll(w.path, commitMessage(t, message), w.links);
       if (c.commit) {
@@ -170,6 +175,23 @@ async function finishLocked(rt: Runtime, t: Task, w: EdictWorktree, action: Work
         w.conflicts = m.files;
         w.error = m.message;
         rt.audit.record('system', 'worktree_merge_failed', { branch: w.branch, reason: m.reason, files: m.files }, t.id);
+        // slim: put the conflict into the worktree, where it can be fixed in an editor; then 合并 again
+        if (m.reason === 'conflict' && w.status === 'active' && fs.existsSync(w.path)) {
+          const into = await git.mergeIntoWorktree(w.path, await git.headCommit(w.repoRoot)).catch((e: Error) => ({ ok: false, files: [] as string[], message: e.message }));
+          if (into.ok) {
+            w.conflicts = undefined;
+            w.error = undefined;
+            rt.activity('log', `主工作区的新改动已自动并入工作树（没有冲突），再合并一次即可`, { taskId: t.id });
+            rt.touch(t);
+            return res(false, `主工作区有了新改动，已自动并入工作树，请再点一次合并`);
+          }
+          if (into.files.length) {
+            w.conflicts = into.files;
+            rt.activity('error', `合并有冲突：${into.files.join('、')}。冲突已放进工作树 ${w.path}，在编辑器中打开改好后再合并；主工作区没动`, { taskId: t.id });
+            rt.touch(t);
+            return res(false, `合并有冲突：${into.files.join('、')}。点「在编辑器中打开」改好冲突，再点合并；主工作区没动`);
+          }
+        }
         rt.activity('error', `合并未完成：${m.message}。主工作区未改动，分支 ${w.branch} 仍保留`, { taskId: t.id });
         rt.touch(t);
         return res(false, `${m.message}。主工作区未改动，分支 ${w.branch} 已保留`);

@@ -16,16 +16,16 @@ const EFFECT: Record<SubtaskEffect, { label: string; cls: string; tip: string }>
 
 const latestExec = (t: Task, subId: string): RunNode | undefined => [...t.nodes].reverse().find((n) => n.kind === 'exec' && n.subtaskId === subId);
 
-const LANE_STATE: Record<SubtaskAttempts['status'], string> = { running: '同时办差中', judging: '门下评比中', choosing: '待你选一路', applied: '已合入', failed: '没有采用' };
+const LANE_STATE: Record<SubtaskAttempts['status'], string> = { running: '同时办差中', judging: '审查者评比中', choosing: '待你选一路', applied: '已合入', failed: '没有采用' };
 
 /** 排班 on this subtask: the plan's lanes before it runs, then the latest 比试 record. */
 function lanesText(t: Task, subId: string, planned?: number): { text: string; tip: string } | null {
   const rec = [...(t.attempts ?? [])].reverse().find((a) => a.subtaskId === subId);
   if (rec) {
     const picked = rec.lanes.find((l) => l.id === rec.pick);
-    return { text: `排班 ${rec.lanes.length} 路 · ${rec.status === 'applied' && picked ? `采用${picked.label}路` : LANE_STATE[rec.status]}`, tip: '点开「比试」并排看各路的改动和门下省的评分' };
+    return { text: `排班 ${rec.lanes.length} 路 · ${rec.status === 'applied' && picked ? `采用${picked.label}路` : LANE_STATE[rec.status]}`, tip: '点开「比试」并排看各路的改动和审查者的评分' };
   }
-  return planned ? { text: `排班 ${planned} 路`, tip: '开工时各路在自己的工作树里同时办，门下省评分后你选一路' } : null;
+  return planned ? { text: `排班 ${planned} 路`, tip: '开工时各路在自己的工作树里同时办，审查者评分后你选一路' } : null;
 }
 
 function statusOf(n: RunNode | undefined, waitingApproval: boolean): { text: string; cls: string } {
@@ -48,6 +48,18 @@ function statusOf(n: RunNode | undefined, waitingApproval: boolean): { text: str
     default:
       return { text: '等待', cls: 'muted' };
   }
+}
+
+/** 执事 (2.2): who this subtask's official dispatched (or whom the plan suggested, before it runs). */
+function AttendantChip({ task, sub }: { task: Task; sub: Task['plan'] extends { subtasks: (infer S)[] } | undefined ? S : never }) {
+  const runs = (task.attendantRuns ?? []).filter((r) => task.nodes.find((n) => n.id === r.nodeId)?.subtaskId === sub.id);
+  if (runs.length) {
+    const done = runs.filter((r) => r.status === 'done').length;
+    const names = [...new Set(runs.map((r) => r.name))].join('、');
+    return <span className="pc-lanes" title={runs.map((r) => `${r.name}：${r.brief}${r.status === 'done' ? ` → 办完${r.file ? ` ${r.file}` : ''}` : r.status === 'failed' ? ` ✗ ${r.error ?? ''}` : ' …'}`).join('\n')} data-testid={`plan-attendants-${sub.id}`}>执事 {names} · {done}/{runs.length}</span>;
+  }
+  if (sub.attendants?.length) return <span className="pc-lanes muted" title="规划者建议这个子任务派这些执事；由分派者决定" data-testid={`plan-attendants-${sub.id}`}>拟派 {sub.attendants.join('、')}</span>;
+  return null;
 }
 
 export function PlanCard({ task }: { task: Task }) {
@@ -82,6 +94,7 @@ export function PlanCard({ task }: { task: Task }) {
                 <span className={`eff ${eff.cls}`} title={eff.tip}>{eff.label}</span>
                 <span className="muted dept" title={n?.guest ? `${AGENT_MAP[s.dept]?.name}请客卿 ${n.guest.name} 代办` : undefined}>{AGENT_MAP[s.dept]?.name}{n?.guest ? <span className="pc-guest" data-testid={`plan-guest-${s.id}`}> · {n.guest.name}</span> : null}</span>
                 {lanes && <span className="pc-lanes clickable" title={lanes.tip} onClick={() => openAttempts(task.id)} data-testid={`plan-lanes-${s.id}`}>{lanes.text}</span>}
+                <AttendantChip task={task} sub={s} />
                 <span className={`st ${st.cls}`}>{st.text}</span>
               </div>
             );

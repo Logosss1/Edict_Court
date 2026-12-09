@@ -22,7 +22,7 @@ export function useModelShort() {
 }
 
 /** what "default" means for a thinking level: strong-class calls follow the edict's slider, economy ones the model default */
-export const effortDefaultLabel = (cls: 'strong' | 'economy') => (cls === 'strong' ? '跟随旨意' : '模型默认');
+export const effortDefaultLabel = (cls: 'strong' | 'economy') => (cls === 'strong' ? '跟随任务' : '模型默认');
 
 /** true when the ref still points at a configured provider and model */
 export function useModelExists() {
@@ -49,7 +49,7 @@ export function ModelSelect({ value, onChange, allowDefault, testid, className =
 }
 
 /** thinking level for one model: always the six fixed levels; the ones this model has no level for are disabled */
-export function EffortSelect({ model, value, onChange, defaultLabel = '跟随旨意 / 模型默认', testid, className = 'input sm' }: { model: ModelRef | null | undefined; value: string | undefined; onChange: (v: string | undefined) => void; defaultLabel?: string; testid?: string; className?: string }) {
+export function EffortSelect({ model, value, onChange, defaultLabel = '跟随任务 / 模型默认', testid, className = 'input sm' }: { model: ModelRef | null | undefined; value: string | undefined; onChange: (v: string | undefined) => void; defaultLabel?: string; testid?: string; className?: string }) {
   const providers = useStore((s) => s.providers);
   const cfg = model ? reasoningFor(providers, model) : null;
   const av = availableTiers(cfg);

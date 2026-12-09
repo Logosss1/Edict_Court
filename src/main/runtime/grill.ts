@@ -1,4 +1,4 @@
-// 细问: before the first plan, the official who plans (中书省, or a 协同设计's plan-step
+// 细问 (after the grill-me skill): before the first plan, the official who plans (中书省, or a 协同设计's plan-step
 // role) interviews the emperor in rounds. Each round asks every question whose prerequisites are settled, each
 // with a recommended answer, and lists the facts the official looked up itself; facts are used only once the
 // emperor confirms them. There is no cap on rounds: it ends with 问答纪要 the emperor confirms (就这样办), or at

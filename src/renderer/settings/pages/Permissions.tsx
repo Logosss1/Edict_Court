@@ -13,7 +13,7 @@ import { SandboxSection } from './SandboxSection';
 import './permissions.css';
 
 const MODES: { id: PermissionMode; label: string; icon: string; desc: string; warn?: boolean }[] = [
-  { id: 'readonly', label: '只读', icon: 'eye', desc: '只看不改：读文件、搜索都行，写文件和执行命令不准；协同旨意的子任务要动手时会弹卡片，你准许了才写。适合让官员先调研、出方案。' },
+  { id: 'readonly', label: '只读', icon: 'eye', desc: '只看不改：读文件、搜索都行，写文件和执行命令不准；协同任务的子任务要动手时会弹卡片，你准许了才写。适合让Agent先调研、出方案。' },
   { id: 'ask', label: '询问', icon: 'shield', desc: '写文件、执行命令都先问你。最稳妥。' },
   { id: 'auto-edit', label: '自动编辑', icon: 'edit', desc: '写文件自动；命令先问你，安全命令（ls、git status、npm test…）直接放行。' },
   { id: 'auto', label: '全自动', icon: 'zap', desc: '写文件、执行命令都不再询问，写任务开工也不问。高风险、发版与部署仍会问你。', warn: true },
@@ -105,7 +105,7 @@ export function PermissionsPage() {
       const ok = await call<boolean>(
         'confirm',
         `在「${rootName}」中永久允许发版与部署？`,
-        `之后官员在这个工作区执行 git push、npm publish、各类部署命令时不再弹卡片询问，每次执行都会记入审计日志。\n\n只对这个工作区生效，别的项目仍逐次确认；高风险命令（删除、提权等）不受影响。随时可以在这里关掉。`,
+        `之后Agent在这个工作区执行 git push、npm publish、各类部署命令时不再弹卡片询问，每次执行都会记入审计日志。\n\n只对这个工作区生效，别的项目仍逐次确认；高风险命令（删除、提权等）不受影响。随时可以在这里关掉。`,
       );
       if (!ok) return;
     }
@@ -120,9 +120,9 @@ export function PermissionsPage() {
   const taskExists = (id: string) => tasks.some((t) => t.id === id);
 
   return (
-    <Page icon="shield" title="权限与审批" lead="官员动手前要不要先问你。高风险操作（rm -rf、提权、改系统目录、读密钥文件…）无论怎么设都会问你。" testid="settings-permissions">
+    <Page icon="shield" title="权限与审批" lead="Agent动手前要不要先问你。高风险操作（rm -rf、提权、改系统目录、读密钥文件…）无论怎么设都会问你。" testid="settings-permissions">
       <div className="permp">
-        <Sec title="默认权限" note="· 立即生效，进行中的旨意下一步就按新权限办">
+        <Sec title="默认权限" note="· 立即生效，进行中的任务下一步就按新权限办">
           <div className="permp-mc">
           <div className="mode-cards" role="radiogroup" aria-label="默认权限">
             {MODES.map((m) => (
@@ -160,7 +160,7 @@ export function PermissionsPage() {
 
         <Sec
           title="已允许的操作"
-          note="· 你在审批卡上选「本旨意内」或「本工作区永久」后记在这里"
+          note="· 你在审批卡上选「本任务内」或「本工作区永久」后记在这里"
           right={roots.length > 0 && (
             <label className="permp-ws" {...tip(root ?? '', '切换要查看的工作区')}>
               <Icon name="folder" size={13} />
@@ -176,7 +176,7 @@ export function PermissionsPage() {
           {!root ? (
             <div className="sp-empty">还没有打开工作区。打开一个项目后，在审批卡上选「本工作区永久允许」的操作会列在这里。</div>
           ) : rows.length === 0 ? (
-            <div className="sp-empty" data-testid="rules-empty">「{rootName}」还没有免询问的操作。审批卡上选「准许，本旨意内不再询问」或「准许，本工作区永久允许」后，会记在这里，随时可以撤销。</div>
+            <div className="sp-empty" data-testid="rules-empty">「{rootName}」还没有免询问的操作。审批卡上选「准许，本任务内不再询问」或「准许，本工作区永久允许」后，会记在这里，随时可以撤销。</div>
           ) : (
             <div className="permp-tw">
             <table className="tbl2 permp-rules" data-testid="rules-table">
@@ -187,12 +187,12 @@ export function PermissionsPage() {
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td className="permp-what"><RuleWhat k={r.key} label={r.label} /></td>
-                    <td>{r.scope === 'workspace' ? <span className="scope-tag">本工作区永久</span> : <span className="scope-tag task">本旨意内</span>}</td>
+                    <td>{r.scope === 'workspace' ? <span className="scope-tag">本工作区永久</span> : <span className="scope-tag task">本任务内</span>}</td>
                     <td className="permp-src">
                       {r.source ? (
                         <>
                           {taskExists(r.source.taskId) ? (
-                            <button className="permp-tlink" onClick={() => openTaskTab(r.source!.taskId)} {...tip('打开这道旨意')}>{r.source.title}</button>
+                            <button className="permp-tlink" onClick={() => openTaskTab(r.source!.taskId)} {...tip('打开这个任务')}>{r.source.title}</button>
                           ) : <span>{r.source.title}</span>}
                           {r.source.agentId && <span className="muted"> · {agentName(r.source.agentId)}</span>}
                         </>
@@ -222,14 +222,14 @@ export function PermissionsPage() {
           <Warn>只对当前工作区生效；切到别的项目仍会逐次确认。高风险命令不受这个开关影响。</Warn>
         </Sec>
 
-        <Sec title="规划前细问" note="· 中书省（协同设计里是负责规划的角色）先把旨意问清楚再规划">
-          <Row label="Court Lite / Full Court 下旨后先细问" desc="一轮问几个问题，每个都附推荐答案，不改就是按推荐；官员自己查到的事实列出来，你确认后才用。轮数不限，随时可以「不必再问，开始规划」，最后照你准了的问答纪要办。Solo 和定时旨意不问；下旨时勾「这道不必问」可以跳过一道。旨意里写了「不清楚可以问我」，关了也会问。">
+        <Sec title="规划前细问" note="· 规划者（协同设计里是负责规划的角色）先把任务问清楚再规划">
+          <Row label="制衡 / 完整三省 开始后先细问" desc="一轮问几个问题，每个都附推荐答案，不改就是按推荐；Agent自己查到的事实列出来，你确认后才用。轮数不限，随时可以「不必再问，开始规划」，最后照你准了的问答纪要办。Solo 和定时任务不问；开始时勾「这道不必问」可以跳过一道。任务里写了「不清楚可以问我」，关了也会问。">
             <Toggle on={s.grillAsk !== false} onChange={(v) => void up({ grillAsk: v })} label="规划前细问" testid="grill-ask" />
           </Row>
         </Sec>
 
-        <Sec title="请旨" note="· 官员拿不准时会停下来问你（ask_emperor）" right={mode === 'auto' ? <Badge tone="ok">全自动 · 生效中</Badge> : <Badge tone="off">仅在全自动模式下生效</Badge>}>
-          <Row label="无人答复时自动继续" desc="全自动模式下，请旨过这么多分钟没人回答，就按官员说的默认做法继续（没说就自行判断，并在结论里写明）；规划前细问则先按推荐答案办，问题留着可以补答，补答后已办的部分返工调整。0 = 一直等。其他模式总是等你回答。">
+        <Sec title="请旨" note="· Agent拿不准时会停下来问你（ask_emperor）" right={mode === 'auto' ? <Badge tone="ok">全自动 · 生效中</Badge> : <Badge tone="off">仅在全自动模式下生效</Badge>}>
+          <Row label="无人答复时自动继续" desc="全自动模式下，请旨过这么多分钟没人回答，就按Agent说的默认做法继续（没说就自行判断，并在结论里写明）；规划前细问则先按推荐答案办，问题留着可以补答，补答后已办的部分返工调整。0 = 一直等。其他模式总是等你回答。">
             <NumField value={s.askTimeoutMin} min={0} max={1440} unit="分钟" label="请旨无人答复多少分钟后按默认继续" testid="ask-timeout" onCommit={(v) => void up({ askTimeoutMin: v })} />
           </Row>
         </Sec>

@@ -1,4 +1,4 @@
-// 下旨框 MCP pickers, pure part: which trigger the caret is in (`/` at the start of an otherwise empty line → prompts,
+// 开始框 MCP pickers, pure part: which trigger the caret is in (`/` at the start of an otherwise empty line → prompts,
 // `@` → resources), filtering, and the text after a pick. No React / DOM here so it can be unit tested.
 import { mcpRefToken } from '../../shared/mcpRefs';
 import type { McpPromptListItem, McpResourceListItem } from '../../shared/types';

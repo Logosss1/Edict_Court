@@ -57,7 +57,7 @@ export function BlockedReasonDialog({ task, onClose, onOpenTask }: { task: Task;
           ) : (
             <button className="btn sm primary" disabled={busy} onClick={() => act('unblock')} data-testid="blocked-unblock">继续</button>
           )}
-          <button className="btn sm" onClick={() => act('open')} data-testid="blocked-open">打开旨意</button>
+          <button className="btn sm" onClick={() => act('open')} data-testid="blocked-open">打开任务</button>
           <button className="btn sm" onClick={onClose}>关闭</button>
         </div>
       </div>

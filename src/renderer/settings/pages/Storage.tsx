@@ -73,7 +73,7 @@ export function StoragePage() {
           <>
             <div className="stat-tiles storp-tiles">
               <Tile icon="db" label="数据库" value={fmtBytes(info.dbBytes + info.walBytes)} sub="edict.db（SQLite）" />
-              <Tile icon="scroll" label="旨意" value={c.tasks ?? 0} sub={`奏折 ${c.memorials ?? 0} · 会话 ${c.sessions ?? 0} · 议政 ${c.debates ?? 0}`} />
+              <Tile icon="scroll" label="任务" value={c.tasks ?? 0} sub={`汇报 ${c.memorials ?? 0} · 会话 ${c.sessions ?? 0} · 议政 ${c.debates ?? 0}`} />
               <Tile icon="history" label="备份" value={info.backups.length} sub={last ? `最近 ${fmtStamp(last.at)}` : '还没有备份'} tone={last ? undefined : 'attn'} />
               <Tile icon="key" label="API Key" value={info.encrypted ? '已加密' : '未加密'} sub={info.encrypted ? '系统钥匙串（safeStorage）' : '本机不支持 safeStorage'} tone={info.encrypted ? 'ok' : 'bad'} />
             </div>
@@ -82,7 +82,7 @@ export function StoragePage() {
               <Row label="数据目录" desc={<code className="storp-path" {...tip(info.dataDir)}>{info.dataDir}</code>}>
                 <button className="btn sm" onClick={() => void openDir()} data-testid="storage-open-dir"><Icon name="folder" size={12} /> 打开</button>
               </Row>
-              <Row label="数据库" desc={<>edict.db：旨意、议政、会话、奏折、朱批、新闻、用量统计与设置都在这一个文件里。改动先在内存里攒约 250 毫秒，再在一个事务里写入{info.walBytes > 0 && <>；其中 {fmtBytes(info.walBytes)} 还在 WAL 日志（edict.db-wal）里，会自动并回主文件</>}。</>}>
+              <Row label="数据库" desc={<>edict.db：任务、议政、会话、汇报、批注、新闻、用量统计与设置都在这一个文件里。改动先在内存里攒约 250 毫秒，再在一个事务里写入{info.walBytes > 0 && <>；其中 {fmtBytes(info.walBytes)} 还在 WAL 日志（edict.db-wal）里，会自动并回主文件</>}。</>}>
                 <span className="storp-size">{fmtBytes(info.dbBytes + info.walBytes)}</span>
               </Row>
               <Row label="同目录的其他文件" desc={<>不在数据库里：<code>audit.jsonl</code> 审计日志、<code>activity/</code> 活动记录、<code>blobs/</code> 文件快照、<code>skills/</code> 技能、<code>designs/</code> 协同设计、<code>mcp.json</code> 连接服务、<code>secrets.json</code> API Key 等。</>} />
@@ -136,7 +136,7 @@ export function StoragePage() {
                 ) : (
                   <li className="bad"><Icon name="key" size={12} /><span>本机不支持 safeStorage 加密：API Key 只做了本地编码保存在 secrets.json（未加密）。它仍不进数据库、日志、审计和备份。</span></li>
                 )}
-                <li><Icon name="scroll" size={12} /><span>数据库和备份里有旨意原文、方案、对话与回奏；发给别人之前请先看一眼。</span></li>
+                <li><Icon name="scroll" size={12} /><span>数据库和备份里有任务原文、方案、对话与汇报；发给别人之前请先看一眼。</span></li>
               </ul>
               {!info.encrypted && <Warn>建议在支持钥匙串的系统上使用，或只填权限受限、可随时作废的 API Key。</Warn>}
             </Sec>

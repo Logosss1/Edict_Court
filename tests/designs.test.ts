@@ -294,37 +294,6 @@ test('favourite, delete to trash, restore with versions and default flag', async
   await mock.close();
 });
 
-test('editor helpers: canvas placement, reference-safe removal, auto seating, blank design', async () => {
-  const { placeStep, removeStep, removeRole, renameStep, groupsOf, autoLayout, blankDesign, newStep } = await import('../src/renderer/panels/designs/edit');
-  const d = { ...customDesign(), id: 'x' };
-  const ok = (x: unknown) => validateDesign({ ...(x as object), version: 1, createdAt: 0 });
-  assert.ok(ok(blankDesign()).ok, ok(blankDesign()).errors.join('; '));
-  // drag the summary onto the review's column → they run in parallel, same phase
-  const par = placeStep(d, d.steps[3], 3, { mode: 'join', col: 2 }, 'report');
-  assert.deepEqual(groupsOf(par.steps).map((g) => g.map((i) => par.steps[i].id)), [['design'], ['build'], ['critique', 'notes']]);
-  assert.equal(par.steps[3].parallel, true);
-  // move it back to its own column at the end
-  const back = placeStep(par, par.steps[3], 3, { mode: 'insert', col: 3 }, 'report');
-  assert.equal(back.steps[3].parallel, undefined);
-  assert.ok(ok(back).ok);
-  // a new step dropped as the first column takes the lane's phase
-  const added = placeStep(d, newStep(d, 'agent'), null, { mode: 'insert', col: 0 }, 'plan');
-  assert.equal(added.steps[0].type, 'agent');
-  assert.equal(added.steps[0].phase, 'plan');
-  // removing the review target repoints the review; removing a role clears its references and seat
-  const rm = removeStep(d, 1);
-  assert.notEqual(rm.steps.find((s) => s.id === 'critique')!.onReject!.goto, 'build');
-  const rr = removeRole({ ...d, court: autoLayout(d) }, 'coder');
-  assert.ok(!rr.steps.some((s) => s.executors?.includes('coder')));
-  assert.ok(!rr.court!.seats.some((s) => s.role === 'coder'));
-  const rn = renameStep(d, 'build', 'make');
-  assert.equal(rn.steps.find((s) => s.id === 'critique')!.onReject!.goto, 'make');
-  // auto seating is a valid layout with every role placed once
-  const lay = autoLayout(d);
-  assert.equal(lay.seats.length, d.roles.length);
-  assert.ok(ok({ ...d, court: lay }).ok);
-});
-
 test('per-role model and 思考程度: chosen model and level are used; a removed model falls back to routing with one notice', async () => {
   const bad = customDesign();
   bad.roles[0] = { ...bad.roles[0], model: { providerId: 'mock' } as never };

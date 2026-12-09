@@ -4,6 +4,7 @@
 import { readSse } from './sse';
 import { deepMerge } from '../../shared/reasoning';
 import { LlmHttpError, parseRetryAfter, type FetchLike, type LlmMessage, type LlmRequest, type LlmResult, type ProviderRuntime, type ToolCall } from './types';
+import { CLI_MODELS, isCliProtocol, streamCli } from './cli';
 
 const trimSlash = (s: string) => s.replace(/\/+$/, '');
 
@@ -17,6 +18,8 @@ export function endpointFor(p: ProviderRuntime): string {
     case 'anthropic-messages':
       if (base.endsWith('/messages')) return base;
       return /\/v1$/.test(base) ? `${base}/messages` : `${base}/v1/messages`;
+    default:
+      return base; // claude-cli / codex-cli: the executable's path
   }
 }
 
@@ -71,9 +74,12 @@ function applyExtra(body: Record<string, unknown>, req: LlmRequest) {
 function toOpenAiChat(p: ProviderRuntime, req: LlmRequest) {
   const msgs: Record<string, unknown>[] = [{ role: 'system', content: req.system }];
   for (const m of req.messages) {
-    if (m.role === 'user') msgs.push({ role: 'user', content: m.content });
-    else if (m.role === 'tool') msgs.push({ role: 'tool', tool_call_id: m.toolCallId, content: m.content });
-    else {
+    if (m.role === 'user') msgs.push({ role: 'user', content: m.images?.length ? [{ type: 'text', text: m.content }, ...m.images.map((im) => ({ type: 'image_url', image_url: { url: `data:${im.mime};base64,${im.data}` } }))] : m.content });
+    else if (m.role === 'tool') {
+      msgs.push({ role: 'tool', tool_call_id: m.toolCallId, content: m.content });
+      // Chat Completions tool messages are text only: the images follow in a user turn
+      if (m.images?.length) msgs.push({ role: 'user', content: [{ type: 'text', text: `（工具 ${m.toolName ?? ''} 返回的图片）` }, ...m.images.map((im) => ({ type: 'image_url', image_url: { url: `data:${im.mime};base64,${im.data}` } }))] });
+    } else {
       const out: Record<string, unknown> = { role: 'assistant', content: m.content || (m.toolCalls?.length ? null : '') };
       if (m.toolCalls?.length) out.tool_calls = m.toolCalls.map((t) => ({ id: t.id, type: 'function', function: { name: t.name, arguments: t.rawArgs || JSON.stringify(t.args) } }));
       if (p.config.replayReasoning && m.reasoning) out.reasoning_content = m.reasoning;
@@ -162,9 +168,12 @@ function toAnthropic(req: LlmRequest) {
     if (last && last.role === role) last.content.push(block);
     else out.push({ role, content: [block] });
   };
+  const img = (im: { mime: string; data: string }) => ({ type: 'image', source: { type: 'base64', media_type: im.mime, data: im.data } });
   for (const m of req.messages) {
-    if (m.role === 'user') push('user', { type: 'text', text: m.content || '(空)' });
-    else if (m.role === 'tool') push('user', { type: 'tool_result', tool_use_id: m.toolCallId, content: m.content || '(无输出)' });
+    if (m.role === 'user') {
+      push('user', { type: 'text', text: m.content || '(空)' });
+      for (const im of m.images ?? []) push('user', img(im));
+    } else if (m.role === 'tool') push('user', { type: 'tool_result', tool_use_id: m.toolCallId, content: m.images?.length ? [{ type: 'text', text: m.content || '(无输出)' }, ...m.images.map(img)] : m.content || '(无输出)' });
     else {
       if (m.content) push('assistant', { type: 'text', text: m.content });
       for (const t of m.toolCalls ?? []) push('assistant', { type: 'tool_use', id: t.id, name: t.name, input: t.args });
@@ -240,10 +249,13 @@ export async function streamAnthropic(p: ProviderRuntime, model: string, req: Ll
 // ───────────────────────── OpenAI Responses ─────────────────────────
 function toResponsesInput(req: LlmRequest) {
   const items: any[] = [];
+  const img = (im: { mime: string; data: string }) => ({ type: 'input_image', image_url: `data:${im.mime};base64,${im.data}` });
   for (const m of req.messages) {
-    if (m.role === 'user') items.push({ role: 'user', content: m.content });
-    else if (m.role === 'tool') items.push({ type: 'function_call_output', call_id: m.toolCallId, output: m.content });
-    else {
+    if (m.role === 'user') items.push({ role: 'user', content: m.images?.length ? [{ type: 'input_text', text: m.content }, ...m.images.map(img)] : m.content });
+    else if (m.role === 'tool') {
+      items.push({ type: 'function_call_output', call_id: m.toolCallId, output: m.content });
+      if (m.images?.length) items.push({ role: 'user', content: [{ type: 'input_text', text: `（工具 ${m.toolName ?? ''} 返回的图片）` }, ...m.images.map(img)] });
+    } else {
       if (m.content) items.push({ role: 'assistant', content: m.content });
       for (const t of m.toolCalls ?? []) items.push({ type: 'function_call', call_id: t.id, name: t.name, arguments: t.rawArgs || JSON.stringify(t.args) });
     }
@@ -313,12 +325,16 @@ export async function streamLlm(p: ProviderRuntime, model: string, req: LlmReque
       return streamAnthropic(p, model, req, fetchImpl);
     case 'openai-responses':
       return streamResponses(p, model, req, fetchImpl);
+    case 'claude-cli':
+    case 'codex-cli':
+      return streamCli(p, model, req);
     default:
       throw new Error(`未知协议 ${(p.config as { protocol: string }).protocol}`);
   }
 }
 
 export async function listRemoteModels(p: ProviderRuntime, fetchImpl: FetchLike): Promise<string[]> {
+  if (isCliProtocol(p.config.protocol)) return CLI_MODELS[p.config.protocol];
   const base = trimSlash(p.config.baseUrl.trim());
   const url = p.config.protocol === 'anthropic-messages' ? (/\/v1$/.test(base) ? `${base}/models` : `${base}/v1/models`) : `${base}/models`;
   const h = headersFor(p);

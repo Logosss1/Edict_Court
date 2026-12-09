@@ -1,4 +1,4 @@
-// 奏折阁 · Memorials — auto-archived with a five-stage timeline.
+// 历史 · Memorials — auto-archived with a five-stage timeline.
 import { useState } from 'react';
 import { useStore, openTaskTab, toast } from '../store';
 import { call } from '../api';
@@ -17,14 +17,14 @@ export function Memorials() {
     <div className="panel split-panel">
       <div className="split-list">
         <div className="panel-head">
-          <h2><Icon name="scroll" size={18} /> 奏折阁</h2>
+          <h2><Icon name="scroll" size={18} /> 历史</h2>
           <select className="input sm" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}>
             <option value="all">全部</option>
             <option value="Done">已完成</option>
             <option value="Cancelled">已取消</option>
           </select>
         </div>
-        {!shown.length && <div className="muted pad">暂无奏折。旨意结案后自动归档。</div>}
+        {!shown.length && <div className="muted pad">暂无汇报。任务完成后自动归档。</div>}
         {shown.map((x) => (
           <div key={x.taskId} className={`list-item ${sel === x.taskId ? 'on' : ''}`} onClick={() => setSel(x.taskId)}>
             <div className="ellipsis"><b>{x.title}</b></div>
@@ -32,7 +32,7 @@ export function Memorials() {
           </div>
         ))}
       </div>
-      <div className="split-detail">{m ? <MemorialView m={m} /> : <div className="muted pad">选择一份奏折</div>}</div>
+      <div className="split-detail">{m ? <MemorialView m={m} /> : <div className="muted pad">选择一份汇报</div>}</div>
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function MemorialView({ m }: { m: Memorial }) {
           <button className="btn sm" onClick={async () => { await navigator.clipboard.writeText(await call<string>('memorialMarkdown', m.taskId)); toast('已复制为 Markdown', 'success'); }}>
             <Icon name="copy" size={12} /> 复制为 Markdown
           </button>
-          <button className="btn sm" onClick={() => openTaskTab(m.taskId)}><Icon name="external" size={12} /> 旨意详情</button>
+          <button className="btn sm" onClick={() => openTaskTab(m.taskId)}><Icon name="external" size={12} /> 任务详情</button>
         </div>
       </div>
       <div className="timeline5">

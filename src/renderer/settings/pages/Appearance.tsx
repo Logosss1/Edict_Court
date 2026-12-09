@@ -11,8 +11,8 @@ const THEMES: { id: Settings['theme']; label: string; desc: string; icon: string
 ];
 
 const NOTIFY: { id: NotifyPref; label: string; desc: string; icon: string }[] = [
-  { id: 'all', label: '全部', desc: '要你处理的事，以及旨意完成', icon: 'bell' },
-  { id: 'attention', label: '只提醒要我处理的', desc: '审批、请旨、奏折待批、阻塞与失联', icon: 'alert' },
+  { id: 'all', label: '全部', desc: '要你处理的事，以及任务完成', icon: 'bell' },
+  { id: 'attention', label: '只提醒要我处理的', desc: '审批、请旨、汇报待批、阻塞与失联', icon: 'alert' },
   { id: 'off', label: '关闭', desc: '不弹系统通知，只在应用内提示', icon: 'x' },
 ];
 
@@ -20,7 +20,7 @@ export function AppearancePage() {
   const s = useStore((st) => st.settings);
   const up = (p: Partial<Settings>) => call('updateSettings', p);
   return (
-    <Page icon="sparkles" title="外观与通知" lead="界面主题、下旨框，以及窗口不在前台时的桌面通知。" testid="settings-appearance">
+    <Page icon="sparkles" title="外观与通知" lead="界面主题、开始框，以及窗口不在前台时的桌面通知。" testid="settings-appearance">
       <Sec title="主题">
         <div className="mode-cards three">
           {THEMES.map((t) => (
@@ -44,9 +44,9 @@ export function AppearancePage() {
           })}
         </div>
       </Sec>
-      <Sec title="下旨框">
-        <Row label="显示右侧下旨框" desc="隐藏后可按 ⌘L 或点「下旨」重新打开">
-          <Toggle on={!s.composerHidden} onChange={(v) => { setUI({ composerHidden: !v }); void up({ composerHidden: !v }); }} label="显示下旨框" />
+      <Sec title="开始框">
+        <Row label="显示右侧开始框" desc="隐藏后可按 ⌘L 或点「开始」重新打开">
+          <Toggle on={!s.composerHidden} onChange={(v) => { setUI({ composerHidden: !v }); void up({ composerHidden: !v }); }} label="显示开始框" />
         </Row>
       </Sec>
     </Page>

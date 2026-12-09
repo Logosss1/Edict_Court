@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
-import { useStore, setUI, setAgentPaneHidden, closeTab, markDirty, onMenu, getState, toast, type Tab } from '../store';
+import { useStore, setUI, closeTab, markDirty, onMenu, getState, toast, type Tab } from '../store';
 import { call } from '../api';
 import { Icon } from '../common/Icon';
 import { loadMonaco, languageFor, monacoTheme } from '../common/loaders';
@@ -7,7 +7,7 @@ import { takeReveal, onReveal, setProblems, registerSave, saveActiveEditor, appl
 import { PanelView } from '../panels/PanelView';
 import type { PanelId } from '../store';
 
-const PANEL_ICON: Partial<Record<PanelId, string>> = { kanban: 'kanban', monitor: 'monitor', memorials: 'scroll', templates: 'book', officials: 'users', news: 'news', designs: 'layers', schedules: 'clock', sessions: 'message', ceremony: 'flag', debate: 'gavel', audit: 'shield', help: 'help', settings: 'settings' };
+const PANEL_ICON: Partial<Record<PanelId, string>> = { kanban: 'kanban', memorials: 'scroll', audit: 'shield', help: 'help', settings: 'settings' };
 import { askText } from '../common/Prompt';
 import { TaskDetail } from '../panels/TaskDetail';
 import { PreviewView, PREVIEWABLE, openPreview } from './PreviewView';
@@ -298,11 +298,11 @@ function Welcome() {
   return (
     <div className="welcome">
       <div className="welcome-seal">敕</div>
-      <h1>Edict · 三省六部</h1>
-      <p className="muted">下旨 → 太子分拣 → 中书规划 → 门下审议（准奏 / 封驳）→ 尚书派发 → 六部执行 → 回奏</p>
+      <h1>Edict · 三省执行者</h1>
+      <p className="muted">开始 → 分拣 → 规划 → 审查（批准 / 打回）→ 分派 → 执行 → 汇报</p>
       <div className="welcome-actions">
         {!ws && <button className="btn primary" onClick={() => call('openFolder')}><Icon name="folder" /> 打开工作区</button>}
-        <button className="btn" onClick={() => { setUI({ composerHidden: false }); setAgentPaneHidden(false); }}><Icon name="send" /> 下旨（⌘I）</button>
+        <button className="btn" onClick={() => setUI({ composerHidden: false })}><Icon name="send" /> 开始（⌘I）</button>
         <button className="btn" onClick={() => setUI({ mode: 'court' })}><Icon name="crown" /> 上朝（⌘J）</button>
       </div>
     </div>

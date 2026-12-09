@@ -21,7 +21,7 @@ export interface AttentionItem {
   task?: Task;
 }
 
-const GATE_LABEL: Record<string, string> = { plan: '方案御览', final: '回奏待御批', budget: '预算待裁决', reject_limit: '封驳超限', risk: '风险待裁决' };
+const GATE_LABEL: Record<string, string> = { plan: '确认计划', final: '汇报待验收', budget: '预算待裁决', reject_limit: '打回超限', risk: '风险待裁决' };
 
 export function attentionItems(tasks: Task[], approvals: ApprovalRequest[]): AttentionItem[] {
   const byId = new Map(tasks.map((t) => [t.id, t]));
@@ -34,9 +34,9 @@ export function attentionItems(tasks: Task[], approvals: ApprovalRequest[]): Att
     if (a.kind === 'write_task') out.push({ ...base, kind: 'write_task', label: '写任务开工', tone: 'gold', title: t?.title ?? a.summary, sub: a.summary });
     else if (a.kind === 'grill') out.push({ ...base, kind: 'question', label: a.grill?.phase === 'minutes' ? '问答纪要' : '细问', tone: 'blue', title: a.summary.replace(/^.*?细问（[^）]*）：/, ''), sub: t ? t.title : who });
     else if (a.kind === 'question') out.push({ ...base, kind: 'question', label: '请旨', tone: 'blue', title: a.summary.replace(/^.*?请旨：/, ''), sub: t ? t.title : who });
-    else if (a.kind === 'schedule') out.push({ ...base, kind: 'schedule', label: '定时提议', tone: 'blue', title: a.summary.replace(/^.*?提议定时旨意：/, ''), sub: `${who}：${a.reason}` });
+    else if (a.kind === 'schedule') out.push({ ...base, kind: 'schedule', label: '定时提议', tone: 'blue', title: a.summary.replace(/^.*?提议定时任务：/, ''), sub: `${who}：${a.reason}` });
     else if (a.kind === 'attempt') out.push({ ...base, kind: 'attempt', label: '比试待选', tone: 'blue', title: t?.title ?? a.summary, sub: a.summary });
-    else if ((a.kind as string) === 'worktree') out.push({ ...base, kind: 'merge', label: '结案合并', tone: 'jade', title: t?.title ?? a.summary, sub: a.summary });
+    else if ((a.kind as string) === 'worktree') out.push({ ...base, kind: 'merge', label: '完成合并', tone: 'jade', title: t?.title ?? a.summary, sub: a.summary });
     else if (a.risk === 'high') out.push({ ...base, kind: 'risk', label: '高风险操作', tone: 'danger', title: a.summary, sub: t ? `${t.title} · ${a.reason}` : a.reason });
     else out.push({ ...base, kind: 'approval', label: a.kind === 'escalate' ? '请求加权限' : a.kind === 'loop' ? '重复操作' : a.kind === 'guest' ? '客卿改动' : '操作待批', tone: 'gold', title: a.summary, sub: t ? `${t.title} · ${a.reason}` : a.reason });
   }
@@ -44,9 +44,9 @@ export function attentionItems(tasks: Task[], approvals: ApprovalRequest[]): Att
     if (TERMINAL.includes(t.state)) continue;
     if (t.gate) {
       const k = t.gate.kind === 'plan' ? 'plan' : t.gate.kind === 'final' ? 'final' : 'decide';
-      out.push({ key: `gate:${t.id}`, kind: k, taskId: t.id, task: t, label: GATE_LABEL[t.gate.kind] ?? '待御批', tone: k === 'decide' ? 'gold' : 'blue', title: t.title, sub: t.gate.message, at: t.gate.since });
+      out.push({ key: `gate:${t.id}`, kind: k, taskId: t.id, task: t, label: GATE_LABEL[t.gate.kind] ?? '待验收', tone: k === 'decide' ? 'gold' : 'blue', title: t.title, sub: t.gate.message, at: t.gate.since });
     } else if (t.state === 'Blocked') {
-      out.push({ key: `blocked:${t.id}`, kind: 'blocked', taskId: t.id, task: t, label: '阻塞', tone: 'danger', title: t.title, sub: t.blockedReason ?? '旨意阻塞，等待处理', at: t.updatedAt });
+      out.push({ key: `blocked:${t.id}`, kind: 'blocked', taskId: t.id, task: t, label: '阻塞', tone: 'danger', title: t.title, sub: t.blockedReason ?? '任务阻塞，等待处理', at: t.updatedAt });
     }
   }
   return out.sort((a, b) => b.at - a.at);

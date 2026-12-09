@@ -1,6 +1,6 @@
-// 结案 dialog for an edict that worked in its own git worktree: what changed (+/− per file), then
+// 完成 dialog for an edict that worked in its own git worktree: what changed (+/− per file), then
 // 合并 / 保留分支 / 丢弃 with an editable commit subject. Opens by itself once when the selected edict's
-// 结案 card appears; also from the 待办 / Kanban card, the agent pane card and the edict detail.
+// 完成 card appears; also from the 待办 / Kanban card, the agent pane card and the edict detail.
 import { useEffect, useState } from 'react';
 import { useStore, setUI, toast } from '../store';
 import { call } from '../api';
@@ -18,12 +18,12 @@ export function openWorktreeDialog(taskId: string, choice?: string) {
 export function worktreeLabel(t: Task): { branch: string; status: string; tone: string } | null {
   const w = t.worktree;
   if (!w) return null;
-  const status = { active: TERMINAL_STATES.includes(t.state) ? '待结案处理' : '独立工作树', merged: '已合并', kept: '已保留分支', discarded: '已丢弃' }[w.status];
+  const status = { active: TERMINAL_STATES.includes(t.state) ? '待完成处理' : '独立工作树', merged: '已合并', kept: '已保留分支', discarded: '已丢弃' }[w.status];
   return { branch: w.branch, status, tone: w.status === 'active' ? (TERMINAL_STATES.includes(t.state) ? 'gold' : 'jade') : w.status === 'kept' ? 'gold' : 'muted' };
 }
 const TERMINAL_STATES = ['Done', 'Cancelled'];
 
-/** Choices when no 结案 card is open (the edict detail, a kept branch). Mirrors the backend card. */
+/** Choices when no 完成 card is open (the edict detail, a kept branch). Mirrors the backend card. */
 function choicesFor(t: Task): ApprovalChoice[] {
   const w = t.worktree!;
   const into = w.baseBranch ?? '主工作区';
@@ -102,18 +102,18 @@ function WorktreeDialog({ taskId, initial }: { taskId: string; initial?: string 
   const verb = c?.id === 'merge' ? '合并' : c?.id === 'keep' ? '保留分支' : c?.label ?? '确定';
   return (
     <div className="modal-backdrop" onMouseDown={close}>
-      <div className="modal wt-dlg" onMouseDown={(e) => e.stopPropagation()} data-testid="worktree-dialog" role="dialog" aria-label={`结案：${task.title}`}>
+      <div className="modal wt-dlg" onMouseDown={(e) => e.stopPropagation()} data-testid="worktree-dialog" role="dialog" aria-label={`完成：${task.title}`}>
         <div className="wt-h">
           <span className="wt-seal">敕</span>
-          <span className="ellipsis">{w.status === 'kept' ? '保留的分支' : task.state === 'Done' ? '结案' : '已取消'}：{task.title}</span>
+          <span className="ellipsis">{w.status === 'kept' ? '保留的分支' : task.state === 'Done' ? '完成' : '已取消'}：{task.title}</span>
         </div>
         <div className="wt-intro">
           {w.status === 'kept' ? (
             <>分支 <code>{w.branch}</code> 已保留（工作树目录已移除）。可以把它合并到 {into}，或删除分支。</>
           ) : task.state === 'Done' ? (
-            <>这道旨意在独立工作树里完成：分支 <code>{w.branch}</code>，基于 {w.baseBranch ?? 'HEAD'} 的 <code>{w.base.slice(0, 7)}</code>。你的工作区没有被动过，现在决定怎么处理这些改动。</>
+            <>这个任务在独立工作树里完成：分支 <code>{w.branch}</code>，基于 {w.baseBranch ?? 'HEAD'} 的 <code>{w.base.slice(0, 7)}</code>。你的工作区没有被动过，现在决定怎么处理这些改动。</>
           ) : (
-            <>旨意已取消，改动留在独立工作树里：分支 <code>{w.branch}</code>，基于 {w.baseBranch ?? 'HEAD'} 的 <code>{w.base.slice(0, 7)}</code>。可以保留分支日后再看，或丢弃。</>
+            <>任务已取消，改动留在独立工作树里：分支 <code>{w.branch}</code>，基于 {w.baseBranch ?? 'HEAD'} 的 <code>{w.base.slice(0, 7)}</code>。可以保留分支日后再看，或丢弃。</>
           )}
         </div>
         {(w.conflicts?.length || w.error) && (
@@ -122,7 +122,7 @@ function WorktreeDialog({ taskId, initial }: { taskId: string; initial?: string 
             <span>上次处理未完成：{w.conflicts?.length ? `${w.conflicts.slice(0, 6).join('、')}${w.conflicts.length > 6 ? ` 等 ${w.conflicts.length} 个文件` : ''} 有冲突或被主工作区的改动挡住。` : w.error}可以先保留分支，在主工作区处理好后再合并。</span>
           </div>
         )}
-        {w.dirtyBase ? <div className="muted small">建立工作树时主工作区有 {w.dirtyBase} 处未提交的改动，没有包含在这道旨意里。</div> : null}
+        {w.dirtyBase ? <div className="muted small">建立工作树时主工作区有 {w.dirtyBase} 处未提交的改动，没有包含在这个任务里。</div> : null}
         <div className="wt-files" data-testid="wt-files">
           <div className="wt-fh">
             <span>{files ? `${files.length} 个文件` : '统计改动…'}</span>
@@ -154,7 +154,7 @@ function WorktreeDialog({ taskId, initial }: { taskId: string; initial?: string 
           ))}
         </div>
         {c && c.id !== 'discard' && w.status === 'active' && (
-          <input className="input wt-msg" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="提交说明" title="提交到旨意分支时的说明（第一行）" data-testid="wt-msg" />
+          <input className="input wt-msg" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="提交说明" title="提交到任务分支时的说明（第一行）" data-testid="wt-msg" />
         )}
         <div className="wt-foot">
           <span className="muted small">{card ? '稍后决定：留在看板「需要你处理」里' : '也可以在「源代码管理 → 工作树」里处理'}</span>

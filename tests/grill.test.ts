@@ -1,4 +1,4 @@
-// 细问: before the first plan the planning official interviews the emperor in rounds; facts are
+// 细问 (after grill-me): before the first plan the planning official interviews the emperor in rounds; facts are
 // used only once confirmed; 问答纪要 is confirmed, then every later prompt carries it. 全自动: timed-out questions
 // stay open and a late answer reworks what was done before it. mock/integration.
 import { test } from 'node:test';

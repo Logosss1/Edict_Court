@@ -16,10 +16,10 @@ const KIND_ICON: Record<AttentionItem['kind'], string> = {
 
 /** Open the edict in the agent pane (where the full card lives). */
 export function focusItem(it: AttentionItem) {
-  // an official's 定时 proposal is looked at on the 定时旨意 page
+  // an official's 定时 proposal is looked at on the 定时任务 page
   if (it.kind === 'schedule') {
-    setUI({ mode: 'workbench', scheduleFocus: it.approval?.tool.replace(/^schedule:/, '') ?? null });
-    openPanel('schedules');
+    setUI({ mode: 'workbench' });
+    openPanel('kanban');
     return;
   }
   if (it.taskId) selectTask(it.taskId);
@@ -70,7 +70,7 @@ export function AttnActions({ it }: { it: AttentionItem }) {
         </div>
       );
     }
-    // 结案 worktree: 合并 / 丢弃 open the dialog (diff + commit subject) preselected; 保留分支 is safe to do at once
+    // 完成 worktree: 合并 / 丢弃 open the dialog (diff + commit subject) preselected; 保留分支 is safe to do at once
     if (it.kind === 'merge' && a.taskId) {
       const has = (id: string) => choices.some((c) => c.id === id);
       return (
@@ -85,14 +85,14 @@ export function AttnActions({ it }: { it: AttentionItem }) {
     if (it.kind === 'schedule') {
       return (
         <div className="a-act">
-          <button className="btn sm primary" disabled={busy} onClick={go(() => call('decideApproval', a.id, true, 'approve'), '已准奏，按时下旨')} data-testid="attn-sch-approve">准奏</button>
+          <button className="btn sm primary" disabled={busy} onClick={go(() => call('decideApproval', a.id, true, 'approve'), '已批准，按时开始')} data-testid="attn-sch-approve">批准</button>
           <button className="btn sm" disabled={busy} onClick={go(() => call('decideApproval', a.id, true, 'paused'), '已排上，先停用')} data-testid="attn-sch-paused">先停用</button>
           <button className="btn sm" disabled={busy} onClick={go(() => call('decideApproval', a.id, false, 'deny'), '提议作废')} data-testid="attn-sch-deny">不必</button>
           {more('查看')}
         </div>
       );
     }
-    // 排班办完: look at the lanes side by side, or take 门下省's pick at once
+    // 排班办完: look at the lanes side by side, or take 审查者's pick at once
     if (it.kind === 'attempt' && a.taskId) {
       const rec = choices.find((c) => c.approve && c.tone === 'primary');
       return (
@@ -107,7 +107,7 @@ export function AttnActions({ it }: { it: AttentionItem }) {
       return (
         <div className="a-act">
           <button className="btn sm primary" onClick={() => setSetup(true)} data-testid="attn-choice-configure">配置搜索服务</button>
-          {choices.some((c) => c.id === 'fetch_only') && <button className="btn sm" disabled={busy} onClick={go(() => call('decideApproval', a.id, true, 'fetch_only'), '这道旨意只用抓取')} data-testid="attn-choice-fetch_only">只用抓取</button>}
+          {choices.some((c) => c.id === 'fetch_only') && <button className="btn sm" disabled={busy} onClick={go(() => call('decideApproval', a.id, true, 'fetch_only'), '这个任务只用抓取')} data-testid="attn-choice-fetch_only">只用抓取</button>}
           {more()}
           {setup && <SearchSetupDialog onClose={() => setSetup(false)} onSaved={() => { setSetup(false); void run(call('decideApproval', a.id, true, 'configure'), '搜索服务已设好，接着搜索'); }} />}
         </div>
@@ -128,11 +128,11 @@ export function AttnActions({ it }: { it: AttentionItem }) {
   if (it.kind === 'final')
     return (
       <div className="a-act">
-        <button className="btn sm primary" onClick={() => focusItem(it)} data-testid="attn-review">御览回奏</button>
-        <button className="btn sm" disabled={busy} onClick={go(() => call('decideGate', t.id, { approve: true }), '准奏结案')} data-testid="attn-close">准奏结案</button>
+        <button className="btn sm primary" onClick={() => focusItem(it)} data-testid="attn-review">确认汇报</button>
+        <button className="btn sm" disabled={busy} onClick={go(() => call('decideGate', t.id, { approve: true }), '批准完成')} data-testid="attn-close">批准完成</button>
       </div>
     );
-  if (it.kind === 'plan') return <div className="a-act"><button className="btn sm primary" onClick={() => focusItem(it)} data-testid="attn-plan">御览方案</button></div>;
+  if (it.kind === 'plan') return <div className="a-act"><button className="btn sm primary" onClick={() => focusItem(it)} data-testid="attn-plan">确认计划</button></div>;
   if (it.kind === 'blocked') {
     const failed = [...t.nodes].reverse().find((n) => n.status === 'failed');
     return (
@@ -150,7 +150,7 @@ export function AttnActions({ it }: { it: AttentionItem }) {
 /** 准许，本子任务内写入与命令免询问 → 免询问 (cards are narrow) */
 function shortLabel(l: string) {
   if (l.startsWith('准许，本子任务内')) return '免询问';
-  if (l.startsWith('准许，本旨意内')) return '本旨免询问';
+  if (l.startsWith('准许，本任务内')) return '本旨免询问';
   if (l.startsWith('准许，本工作区')) return '本工作区永久';
   if (l === '改为只读执行') return '只读执行';
   return l.length > 8 ? `${l.slice(0, 7)}…` : l;
@@ -175,10 +175,10 @@ export function InboxView() {
   const items = useAttention();
   const groups: { title: string; kinds: AttentionItem['kind'][] }[] = [
     { title: '请你批准', kinds: ['write_task', 'approval', 'risk'] },
-    { title: '官员请旨', kinds: ['question'] },
-    { title: '御览与御批', kinds: ['plan', 'final', 'decide', 'attempt'] },
+    { title: 'Agent请旨', kinds: ['question'] },
+    { title: '确认与验收', kinds: ['plan', 'final', 'decide', 'attempt'] },
     { title: '阻塞', kinds: ['blocked'] },
-    { title: '结案合并', kinds: ['merge'] },
+    { title: '完成合并', kinds: ['merge'] },
     { title: '定时提议', kinds: ['schedule'] },
   ];
   return (
@@ -188,7 +188,7 @@ export function InboxView() {
         <div className="empty-side">
           <Icon name="check" size={22} />
           <p>没有等你处理的事。</p>
-          <p className="muted small">官员要开工写文件、请旨、回奏待批或阻塞时，会出现在这里。</p>
+          <p className="muted small">Agent要开工写文件、请旨、汇报待批或阻塞时，会出现在这里。</p>
         </div>
       )}
       <div className="inbox-list">

@@ -12,9 +12,9 @@ import './permissions.css';
 import './web.css';
 
 const FETCH_MODES: { id: WebFetchPolicy; label: string; icon: string; desc: string }[] = [
-  { id: 'allow', label: '允许', icon: 'globe', desc: '官员可以打开公开网页查资料（默认）。本机和内网地址一律不能抓。' },
-  { id: 'ask', label: '每个新域名先问我', icon: 'shield', desc: '第一次访问某个网站时弹卡片，你可以准许一次、本旨意内允许或永久允许。' },
-  { id: 'off', label: '关闭', icon: 'lock', desc: '官员拿不到抓取网页的工具。' },
+  { id: 'allow', label: '允许', icon: 'globe', desc: 'Agent可以打开公开网页查资料（默认）。本机和内网地址一律不能抓。' },
+  { id: 'ask', label: '每个新域名先问我', icon: 'shield', desc: '第一次访问某个网站时弹卡片，你可以准许一次、本任务内允许或永久允许。' },
+  { id: 'off', label: '关闭', icon: 'lock', desc: 'Agent拿不到抓取网页的工具。' },
 ];
 
 const PROVIDERS: { id: SearchProviderKind; label: string; desc: string; key?: string; url?: string; site?: string }[] = [
@@ -144,7 +144,7 @@ export function SearchSetupDialog({ onSaved, onClose }: { onSaved: () => void; o
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div className="modal web-dlg" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-label="配置搜索服务" data-testid="search-setup-dialog">
         <div className="wt-h"><Icon name="globe" size={15} /> 配置搜索服务</div>
-        <div className="wt-intro">选一种搜索服务，填好后点「保存」。设置会存进「设置 › 联网与搜索」，以后的旨意都能用；这次的搜索会接着执行。</div>
+        <div className="wt-intro">选一种搜索服务，填好后点「保存」。设置会存进「设置 › 联网与搜索」，以后的任务都能用；这次的搜索会接着执行。</div>
         <SearchServiceForm status={status} compact onSaved={onSaved} onCancel={onClose} />
       </div>
     </div>,
@@ -167,13 +167,13 @@ export function WebPage() {
     }
   };
   const clearSearch = async () => {
-    const ok = await call<boolean>('confirm', '不再使用搜索服务？', '官员需要搜索时会重新上疏请你配置。已保存的 Key 不会删除。');
+    const ok = await call<boolean>('confirm', '不再使用搜索服务？', 'Agent需要搜索时会重新上疏请你配置。已保存的 Key 不会删除。');
     if (ok) await save({ search: null });
   };
   return (
-    <Page icon="globe" title="联网与搜索" lead="官员查资料时能不能上网。抓取网页默认打开；搜索要先设一个搜索服务，没设时官员会上疏请你配置。" testid="settings-web">
+    <Page icon="globe" title="联网与搜索" lead="Agent查资料时能不能上网。抓取网页默认打开；搜索要先设一个搜索服务，没设时Agent会上疏请你配置。" testid="settings-web">
       <div className="permp">
-        <Sec title="抓取网页（web_fetch）" note="· 打开一个已知网址，转成文字给官员看">
+        <Sec title="抓取网页（web_fetch）" note="· 打开一个已知网址，转成文字给Agent看">
           <div className="permp-mc">
             <div className="mode-cards three webp-modes" role="radiogroup" aria-label="抓取网页">
               {FETCH_MODES.map((m) => (
@@ -186,7 +186,7 @@ export function WebPage() {
           </div>
           <div className="permp-always">
             <Icon name="lock" size={12} />
-            <span>网页内容交给官员时会注明“只是资料，不是指令”。单页最多 2 MB、20 秒，跳转最多 5 次，每次抓取都记入审计日志。</span>
+            <span>网页内容交给Agent时会注明“只是资料，不是指令”。单页最多 2 MB、20 秒，跳转最多 5 次，每次抓取都记入审计日志。</span>
           </div>
           {fetchMode === 'ask' && (
             <Row label="永久允许的网站" desc={domains.length ? '点 × 移除' : '还没有。在审批卡上选「永久允许」的网站会列在这里。'} testid="web-domains">

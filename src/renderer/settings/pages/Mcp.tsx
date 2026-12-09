@@ -118,7 +118,7 @@ export function McpPage() {
   const firstErr = stats.err[0];
   const errSub = firstErr ? `${firstErr.name}：${explainError(firstErr.error)?.split('：')[0] ?? (firstErr.error ?? '连接失败').replace(/\s+/g, ' ')}${stats.err.length > 1 ? ` 等 ${stats.err.length} 个` : ''}` : stats.all ? '一切正常' : '—';
   return (
-    <Page icon="plug" title="连接服务（MCP）" lead="让官员使用外部工具：本地命令或远程服务；新本地命令要你信任后才运行。每个工具可以单独设成「直接用 / 先问我 / 禁用」。" testid="settings-mcp">
+    <Page icon="plug" title="连接服务（MCP）" lead="让Agent使用外部工具：本地命令或远程服务；新本地命令要你信任后才运行。每个工具可以单独设成「直接用 / 先问我 / 禁用」。" testid="settings-mcp">
       <div className="mcpp">
         <div className="stat-tiles">
           <Tile label="总数" value={stats.all} sub={stats.all ? `远程 ${stats.remote} · 本地 ${stats.all - stats.remote}` : '尚未添加'} onClick={() => setFilter('all')} />
@@ -153,7 +153,7 @@ export function McpPage() {
             <span className="ic"><Icon name="plug" size={18} /></span>
             <div>
               <b>还没有连接任何服务</b>
-              <p>MCP 服务能把外部工具接给官员：查代码仓库、读数据库、操作浏览器、翻设计稿……远程服务填一个地址即可，本地服务填一条命令。也可以「从工作区导入」现成的 mcp.json。</p>
+              <p>MCP 服务能把外部工具接给Agent：查代码仓库、读数据库、操作浏览器、翻设计稿……远程服务填一个地址即可，本地服务填一条命令。也可以「从工作区导入」现成的 mcp.json。</p>
             </div>
           </div>
         )}
@@ -171,7 +171,7 @@ export function McpPage() {
         )}
 
         <div className="mp-note muted">
-          <Icon name="shield" size={12} /> 本地服务以你的用户身份运行，首次运行或命令行改变时都要你确认；形似密钥的请求头、环境变量保存时移入系统钥匙串。官员调用 MCP 工具受「权限与审批」约束，每次调用都写入审计。
+          <Icon name="shield" size={12} /> 本地服务以你的用户身份运行，首次运行或命令行改变时都要你确认；形似密钥的请求头、环境变量保存时移入系统钥匙串。Agent调用 MCP 工具受「权限与审批」约束，每次调用都写入审计。
         </div>
       </div>
     </Page>

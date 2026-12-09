@@ -13,29 +13,20 @@ const SIDE: { id: SideId; icon: string; label: string; desc: string; kbd?: strin
   { id: 'explorer', icon: 'files', label: '资源管理器', desc: '浏览和打开工作区里的文件' },
   { id: 'search', icon: 'search', label: '全局搜索', desc: '在整个工作区里搜索文字', kbd: '⇧⌘F' },
   { id: 'git', icon: 'git', label: '源代码管理', desc: '查看改动、提交代码，管理工作树' },
-  { id: 'inbox', icon: 'inbox', label: '待办', desc: '所有等你处理的事：开工、请旨、回奏、阻塞、合并' },
+  { id: 'inbox', icon: 'inbox', label: '待办', desc: '所有等你处理的事：开工、请旨、汇报、阻塞、合并' },
   { id: 'preview', icon: 'globe', label: '网页预览', desc: '预览网页文件或本地开发服务器' },
 ];
 
 export interface ScreenDef { id: PanelId; icon: string; label: string; desc: string }
 /** Screens that can sit on the bar; the rest live in 更多功能. */
 export const SCREENS: ScreenDef[] = [
-  { id: 'kanban', icon: 'kanban', label: '旨意看板', desc: '所有旨意的进度，需要你处理的排在最上面' },
-  { id: 'memorials', icon: 'scroll', label: '奏折阁', desc: '结案旨意的回奏存档' },
-  { id: 'monitor', icon: 'monitor', label: '省部调度', desc: '每位官员此刻在做什么、用量与健康' },
-  { id: 'schedules', icon: 'clock', label: '定时旨意', desc: '到点自动下旨，比如每天早上跑一遍测试' },
-  { id: 'designs', icon: 'layers', label: '协同设计', desc: '自己设计多个 AI 怎么分工协作' },
-  { id: 'debate', icon: 'gavel', label: '朝堂议政', desc: '让几位官员就一件事辩论' },
-  { id: 'templates', icon: 'book', label: '旨库', desc: '常用旨意模板，一键下旨' },
-  { id: 'officials', icon: 'users', label: '官员总览', desc: '各官员的职责、模型与战绩' },
-  { id: 'news', icon: 'news', label: '天下要闻', desc: '捷报与你订阅的新闻源' },
-  { id: 'ceremony', icon: 'flag', label: '上朝仪式', desc: '今日统计与上朝动画' },
-  { id: 'sessions', icon: 'message', label: '小任务', desc: '不走朝堂流程的单人对话' },
+  { id: 'kanban', icon: 'kanban', label: '任务', desc: '所有任务的进度，需要你处理的排在最上面' },
+  { id: 'memorials', icon: 'scroll', label: '历史', desc: '已完成任务的汇报存档' },
   { id: 'audit', icon: 'shield', label: '审计日志', desc: '关键操作的防篡改记录' },
   { id: 'help', icon: 'help', label: '使用说明', desc: '功能介绍与快捷键' },
 ];
-const DEFAULT_PINNED: PanelId[] = ['kanban', 'schedules', 'memorials', 'monitor', 'designs', 'debate'];
-const KEY = 'edict.activitybar.v2';
+const DEFAULT_PINNED: PanelId[] = ['kanban', 'memorials'];
+const KEY = 'edict.activitybar.v3';
 const ITEM_H = 37;
 
 function loadPinned(): PanelId[] {
@@ -161,21 +152,14 @@ export function ActivityBar() {
           <Icon name="grid" size={19} stroke={1.6} />
         </button>
       </div>
-      <button className={`ab-item ${onSettings('mcp') ? 'on' : ''}`} {...tip('连接服务（MCP）', mcpBad > 0 ? `外部工具；有 ${mcpBad} 个服务异常、待登录或待信任` : '让官员使用外部工具：本地命令或远程服务')} onClick={() => openSettings('mcp')} data-testid="ab-mcp">
-        <Icon name="plug" size={20} stroke={1.6} />
-        {mcpBad > 0 && <span className="ab-badge">{mcpBad}</span>}
-      </button>
-      <button className={`ab-item ${onSettings('skills') ? 'on' : ''}`} {...tip('技能', '给每位官员配技能，按官员单独开关')} onClick={() => openSettings('skills')} data-testid="ab-skills">
-        <Icon name="puzzle" size={20} stroke={1.6} />
-      </button>
-      <button className={`ab-item ${onSettings('permissions') ? 'on' : ''}`} {...tip('权限与审批', `当前：${MODE_DOT[mode]?.label ?? mode}。官员动手前要不要先问你`)} onClick={() => openSettings('permissions')} data-testid="ab-permissions">
+      <button className={`ab-item ${onSettings('permissions') ? 'on' : ''}`} {...tip('权限与审批', `当前：${MODE_DOT[mode]?.label ?? mode}。Agent动手前要不要先问你`)} onClick={() => openSettings('permissions')} data-testid="ab-permissions">
         <Icon name="shield" size={20} stroke={1.6} />
         <span className="ab-mode" style={{ background: MODE_DOT[mode]?.color }} />
       </button>
       <button className={`ab-item ${bottomOpen ? 'on' : ''}`} {...tip('终端 / 问题 / 输出', '打开或收起底部面板', '⌃`')} onClick={() => setUI({ bottomOpen: !bottomOpen })} data-testid="ab-terminal">
         <Icon name="terminal" size={20} stroke={1.6} />
       </button>
-      <button className={`ab-item ${onSettings() && !['mcp', 'skills', 'permissions'].includes(settingsSection) ? 'on' : ''}`} {...tip('设置', '所有设置集中在一页', '⌘,')} onClick={() => openSettings()} data-testid="ab-settings">
+      <button className={`ab-item ${onSettings() && settingsSection !== 'permissions' ? 'on' : ''}`} {...tip('设置', '所有设置集中在一页', '⌘,')} onClick={() => openSettings()} data-testid="ab-settings">
         <Icon name="settings" size={20} stroke={1.6} />
       </button>
       {more && (

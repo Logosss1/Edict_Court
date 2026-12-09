@@ -13,10 +13,10 @@ import { baseName, fmtStamp } from './numField';
 import './canon.css';
 
 const KINDS: { id: CanonKind; label: string; hint: string }[] = [
-  { id: 'forbid', label: '禁止', hint: '红线：每道旨意都会带上，官员一条都不能违反（不看关键词）。' },
-  { id: 'rule', label: '规矩', hint: '必须照做的做法，例如「回奏列出跑过的命令」。' },
-  { id: 'preference', label: '偏好', hint: '你喜欢的做法，官员会尽量照办。' },
-  { id: 'lesson', label: '教训', hint: '踩过的坑，提醒官员别再犯。门下或你的封驳意见可以在旨意详情里一键「收入典章」。' },
+  { id: 'forbid', label: '禁止', hint: '红线：每个任务都会带上，Agent一条都不能违反（不看关键词）。' },
+  { id: 'rule', label: '规矩', hint: '必须照做的做法，例如「汇报列出跑过的命令」。' },
+  { id: 'preference', label: '偏好', hint: '你喜欢的做法，Agent会尽量照办。' },
+  { id: 'lesson', label: '教训', hint: '踩过的坑，提醒Agent别再犯。审查者或你的打回意见可以在任务详情里一键「收入典章」。' },
 ];
 const KIND_ORDER = KINDS.map((k) => k.id);
 const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.id, k.label])) as Record<CanonKind, string>;
@@ -27,7 +27,7 @@ const RULE_FILES: { file: string; desc: string }[] = [
 ];
 const RULES_TEMPLATE = `# 项目规约
 
-写给 Edict 官员看的本项目约定：规划、审议、执行时都会读到。
+写给 Edict Agent看的本项目约定：规划、审议、执行时都会读到。
 
 - 代码风格：
 - 测试命令：
@@ -100,7 +100,7 @@ function CanonForm({ draft, setDraft, ws, onSubmit, onCancel, submitLabel, busy,
             className="input"
             value={forbid ? '' : draft.keywords}
             disabled={forbid}
-            placeholder={forbid ? '「禁止」每道旨意都带上，不看关键词' : '逗号分隔，如：登录, 表单；留空 = 每道旨意都带上'}
+            placeholder={forbid ? '「禁止」每个任务都带上，不看关键词' : '逗号分隔，如：登录, 表单；留空 = 每个任务都带上'}
             aria-label="关键词"
             data-testid={testids ? 'canon-keywords' : undefined}
             onChange={(e) => setDraft({ ...draft, keywords: e.target.value })}
@@ -200,7 +200,7 @@ export function CanonPage() {
     }
   };
   const remove = async (e: CanonEntry) => {
-    if (!(await askConfirm('删除这条典章？', `「${e.text.length > 60 ? `${e.text.slice(0, 60)}…` : e.text}」删除后，之后的旨意不再带上它。`, { ok: '删除', danger: true }))) return;
+    if (!(await askConfirm('删除这条典章？', `「${e.text.length > 60 ? `${e.text.slice(0, 60)}…` : e.text}」删除后，之后的任务不再带上它。`, { ok: '删除', danger: true }))) return;
     try {
       await call('canonRemove', e.id);
     } catch (err) {
@@ -216,13 +216,13 @@ export function CanonPage() {
     <Page
       icon="rules"
       title="典章"
-      lead="你立下的长期规矩。中书规划、门下审议、六部执行时，都会把相关的典章和项目规约一并交给官员。「禁止」每道旨意都带上；其余条目写了关键词的，旨意里提到才带上，没写就每道都带。"
+      lead="你立下的长期规矩。规划、审查、执行时，都会把相关的典章和项目规约一并交给Agent。「禁止」每个任务都带上；其余条目写了关键词的，任务里提到才带上，没写就每道都带。"
       testid="settings-canon"
     >
       <div className="canonp">
         <Sec
           title="项目规约"
-          note={ws ? `· ${baseName(ws)} 里的规约文件，每道旨意都会读到（合计约 4000 字）` : '· 工作区里的规约文件'}
+          note={ws ? `· ${baseName(ws)} 里的规约文件，每个任务都会读到（合计约 4000 字）` : '· 工作区里的规约文件'}
           right={hasRules ? <Badge tone="ok">已生效 {rules!.files.length} 个</Badge> : ws ? <Badge tone="off">未找到规约文件</Badge> : undefined}
         >
           {!ws ? (
@@ -258,7 +258,7 @@ export function CanonPage() {
           <CanonForm draft={draft} setDraft={setDraft} ws={ws} onSubmit={() => void add()} submitLabel="立为典章" busy={busy} testids />
         </Sec>
 
-        <Sec title={<>典章 <span className="canonp-n">{canon.length}</span></>} note="· 关掉的条目保留，但不再交给官员">
+        <Sec title={<>典章 <span className="canonp-n">{canon.length}</span></>} note="· 关掉的条目保留，但不再交给Agent">
           <div className="canonp-filters">
             <div className="canonp-fg" role="group" aria-label="按类别筛选">
               <span className="canonp-fl">类别</span>
@@ -277,7 +277,7 @@ export function CanonPage() {
           </div>
           {list.length === 0 ? (
             <div className="sp-empty" data-testid="canon-empty">
-              {canon.length === 0 ? '还没有典章。在上面立一条，或在旨意详情的审议记录里把封驳意见「收入典章」。' : '没有符合筛选条件的典章。'}
+              {canon.length === 0 ? '还没有典章。在上面立一条，或在任务详情的审议记录里把打回意见「收入典章」。' : '没有符合筛选条件的典章。'}
             </div>
           ) : (
             <div className="canonp-list">
@@ -293,7 +293,7 @@ export function CanonPage() {
                       <div className="canonp-text">{e.text}</div>
                       <div className="canonp-meta">
                         {e.kind === 'forbid' || !e.keywords.length ? (
-                          <span className="canonp-kw every">每道旨意</span>
+                          <span className="canonp-kw every">每个任务</span>
                         ) : (
                           e.keywords.map((k) => <span key={k} className="canonp-kw">{k}</span>)
                         )}
@@ -305,7 +305,7 @@ export function CanonPage() {
                           <>
                             <span className="canonp-sep" />
                             {tasks.some((t) => t.id === e.source!.taskId) ? (
-                              <button className="canonp-srclink" onClick={() => openTaskTab(e.source!.taskId)} {...tip('打开这道旨意')}>
+                              <button className="canonp-srclink" onClick={() => openTaskTab(e.source!.taskId)} {...tip('打开这个任务')}>
                                 <Icon name="scroll" size={11} /> {e.source.label}
                               </button>
                             ) : (

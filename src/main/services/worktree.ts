@@ -185,6 +185,35 @@ export async function mergeBranch(repo: string, branch: string, message: string,
     : { ok: false, reason: 'error', files: [], message: `合并失败：${errText(r)}` };
 }
 
+/** The commit a checkout is on. */
+export async function headCommit(repo: string): Promise<string> {
+  return (await must(repo, ['rev-parse', 'HEAD'], '读取当前提交')).trim();
+}
+
+/**
+ * slim: bring `ref` (the main checkout's HEAD) into a worktree so a merge conflict can be fixed there, in an editor.
+ * A clean merge is committed; on conflict the markers stay in the files (MERGE_HEAD kept) and the files are listed.
+ */
+export async function mergeIntoWorktree(dir: string, ref: string): Promise<{ ok: boolean; files: string[]; message?: string }> {
+  const r = await runGit(dir, [...(await identity(dir)), 'merge', '--no-edit', ref]);
+  if (r.code === 0) return { ok: true, files: [] };
+  const c = nulList((await runGit(dir, ['diff', '--name-only', '--diff-filter=U', '-z'])).out);
+  if (c.length) return { ok: false, files: c };
+  await runGit(dir, ['merge', '--abort']);
+  return { ok: false, files: [], message: errText(r) };
+}
+
+/** Of `files`, the ones that still hold conflict markers. */
+export function filesWithMarkers(dir: string, files: string[]): string[] {
+  return files.filter((f) => {
+    try {
+      return /^(<{7}|>{7}) /m.test(fs.readFileSync(path.join(dir, f), 'utf8'));
+    } catch {
+      return false;
+    }
+  });
+}
+
 /** Remove a worktree (and its directory). A directory git no longer knows is deleted only when `managed`. */
 export async function removeWorktree(repo: string, dir: string, o: { force?: boolean; managed?: boolean } = {}): Promise<void> {
   const r = await runGit(repo, ['worktree', 'remove', ...(o.force ? ['--force', '--force'] : []), dir]);

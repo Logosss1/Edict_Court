@@ -1,5 +1,5 @@
 import { useEffect, useState, lazy, Suspense, Component, type ReactNode } from 'react';
-import { useStore, setUI, setAgentPaneHidden, onMenu, getState, openPanel, openSettings, toast, dismissToast } from './store';
+import { useStore, setUI, onMenu, getState, openPanel, openSettings, toast, dismissToast } from './store';
 import { call, isMac } from './api';
 import { Icon } from './common/Icon';
 import { TipLayer } from './common/Tip';
@@ -35,12 +35,10 @@ export function App() {
             const hidden = !ui.composerHidden;
             setUI({ composerHidden: hidden, mode: 'workbench' });
             void call('updateSettings', { composerHidden: hidden });
-            if (!hidden) setAgentPaneHidden(false);
             break;
           }
           case 'focus-composer':
             setUI({ composerHidden: false, mode: 'workbench' });
-            setAgentPaneHidden(false);
             setTimeout(() => document.querySelector<HTMLTextAreaElement>('#composer-input')?.focus(), 50);
             break;
           case 'open-panel':
@@ -51,10 +49,6 @@ export function App() {
             break;
           case 'toggle-terminal':
             setUI({ bottomOpen: !(ui.bottomOpen && ui.bottomTab === 'terminal'), bottomTab: 'terminal', mode: 'workbench' });
-            break;
-          case 'toggle-agent-pane':
-            setAgentPaneHidden(!ui.agentPaneHidden);
-            if (ui.mode !== 'workbench') setUI({ mode: 'workbench' });
             break;
           case 'toggle-sidebar':
             setUI({ sideView: ui.sideView ? null : 'explorer' });
@@ -78,7 +72,7 @@ export function App() {
     [],
   );
 
-  if (!ready) return <div className="boot">三省六部 · 上朝中…</div>;
+  if (!ready) return <div className="boot">启动中…</div>;
   return (
     <div className={`app mode-${mode}`}>
       <TitleBar />
@@ -120,11 +114,16 @@ function TitleBar() {
       <div className="tb-brand">
         <span className="tb-seal">敕</span>
         <span className="tb-name">Edict</span>
-        <span className="tb-sub">三省六部</span>
+        <span className="tb-sub">多 Agent 编程</span>
       </div>
       <button className="tb-ws no-drag" onClick={() => call('openFolder').catch((e) => toast(e.message, 'error'))} title={workspace ?? '打开工作区文件夹（⌘O）'}>
         <Icon name="folder" size={14} /> {wsName ?? '打开工作区…'}
       </button>
+      {workspace && (
+        <button className="icon-btn no-drag" title="在外部编辑器中打开（Cursor / VS Code / Zed）" onClick={() => call('openInEditor').catch((e) => toast(e.message, 'error'))} data-testid="tb-open-editor">
+          <Icon name="code" size={14} />
+        </button>
+      )}
       <div className="tb-center no-drag">
         <div className="seg" role="tablist" aria-label="模式切换">
           <button role="tab" aria-selected={mode === 'workbench'} className={mode === 'workbench' ? 'on' : ''} onClick={() => setUI({ mode: 'workbench' })}>
@@ -138,12 +137,12 @@ function TitleBar() {
       </div>
       <div className="tb-right no-drag">
         {running > 0 && (
-          <span className="tb-pill" title="进行中的旨意">
+          <span className="tb-pill" title="进行中的任务">
             <span className="dot dot-pulse" style={{ background: '#f97316' }} /> {running} 进行中
           </span>
         )}
         {gates > 0 && (
-          <button className="tb-pill warn" onClick={() => openPanel('kanban')} title="待御批的奏折与操作">
+          <button className="tb-pill warn" onClick={() => openPanel('kanban')} title="待验收的汇报与操作">
             <Icon name="scroll" size={13} /> {gates} 待批
           </button>
         )}

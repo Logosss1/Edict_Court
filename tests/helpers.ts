@@ -29,7 +29,7 @@ export function makeRuntime(mockUrl: string, protocol: Protocol = 'openai-chat',
   installOrchestrator(rt);
   loadSkills(rt);
   // 细问 is on by default in the app; tests about other stages switch it off (tests/grill.test.ts switches it on)
-  rt.updateSettings({ permissionMode: 'auto', grillAsk: false });
+  rt.updateSettings({ permissionMode: 'auto', grillAsk: false, confirmWriteTasks: true, worktreeAutoCommands: false }); // 写任务开工 is off by default in the slim app; the tests about it keep it on
   const base = protocol === 'anthropic-messages' ? mockUrl.replace(/\/v1$/, '') : mockUrl;
   rt.upsertProvider({ id: 'mock', name: 'Mock', preset: 'custom', protocol, baseUrl: base, enabled: true, models: [ { id: 'mock-strong', inputPrice: 3, outputPrice: 15, contextWindow: 128000 }, { id: 'mock-economy', inputPrice: 0.2, outputPrice: 0.8, contextWindow: 128000 } ] }, 'sk-test-SECRET-123456789');
   return rt;

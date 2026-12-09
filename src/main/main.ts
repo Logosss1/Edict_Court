@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { Runtime } from './runtime/runtime';
 import { SafeStorageSecrets } from './secrets';
 import { installOrchestrator, resumeAll } from './runtime/orchestrator';
+import { autoDetectProviders, loginShellEnv } from './runtime/autoDetect';
 import { loadSkills } from './runtime/extras';
 import { buildApi } from './api';
 import { installPreview, hardenContents, previewPage } from './previewHost';
@@ -115,40 +116,26 @@ function buildMenu() {
     ] },
     { label: '视图', submenu: [
       { label: '切换 工作台 / 朝堂', accelerator: 'CmdOrCtrl+J', click: cmd('toggle-mode') },
-      { label: '显示/隐藏 下旨输入框', accelerator: 'CmdOrCtrl+L', click: cmd('toggle-composer') },
-      { label: '聚焦 下旨输入框', accelerator: 'CmdOrCtrl+I', click: cmd('focus-composer') },
+      { label: '显示/隐藏 输入框', accelerator: 'CmdOrCtrl+L', click: cmd('toggle-composer') },
+      { label: '聚焦 输入框', accelerator: 'CmdOrCtrl+I', click: cmd('focus-composer') },
       { label: '命令面板', accelerator: 'CmdOrCtrl+Shift+P', click: cmd('command-palette') },
       { label: '显示/隐藏 终端', accelerator: 'Ctrl+`', click: cmd('toggle-terminal') },
       { label: '显示/隐藏 侧栏', accelerator: 'CmdOrCtrl+B', click: cmd('toggle-sidebar') },
-      { label: '显示/收起 旨意面板', accelerator: 'CmdOrCtrl+Alt+B', click: cmd('toggle-agent-pane') },
       { type: 'separator' },
       { role: 'resetZoom', label: '实际大小' }, { role: 'zoomIn', label: '放大' }, { role: 'zoomOut', label: '缩小' },
       { type: 'separator' },
       { role: 'togglefullscreen', label: '全屏' },
       ...(app.isPackaged ? [] : [{ role: 'reload' as const }, { role: 'toggleDevTools' as const }]),
     ] },
-    { label: '军机处', submenu: [
-      { label: '旨意看板', accelerator: 'CmdOrCtrl+Shift+K', click: cmd('open-panel', 'kanban') },
-      { label: '省部调度', click: cmd('open-panel', 'monitor') },
-      { label: '奏折阁', click: cmd('open-panel', 'memorials') },
-      { label: '旨库', click: cmd('open-panel', 'templates') },
-      { label: '官员总览', click: cmd('open-panel', 'officials') },
-      { label: '天下要闻', click: cmd('open-panel', 'news') },
-      { label: '协同设计', click: cmd('open-panel', 'designs') },
-      { label: '小任务 Sessions', click: cmd('open-panel', 'sessions') },
-      { label: '朝堂议政', click: cmd('open-panel', 'debate') },
+    { label: '任务', submenu: [
+      { label: '任务', accelerator: 'CmdOrCtrl+Shift+K', click: cmd('open-panel', 'kanban') },
+      { label: '历史', click: cmd('open-panel', 'memorials') },
       { label: '审计日志', click: cmd('open-panel', 'audit') },
     ] },
     { label: '设置', submenu: [
-      { label: '模型服务', click: cmd('open-settings', 'providers') },
-      { label: '官员模型与路由', click: cmd('open-settings', 'routing') },
-      { label: '权限与审批', click: cmd('open-settings', 'permissions') },
-      { label: '典章', click: cmd('open-settings', 'canon') },
-      { label: '连接服务（MCP）', click: cmd('open-settings', 'mcp') },
-      { label: '技能', click: cmd('open-settings', 'skills') },
-      { label: '语言服务（LSP）', click: cmd('open-settings', 'lsp') },
-      { type: 'separator' },
-      { label: '全部设置…', click: cmd('open-settings') },
+      { label: '模型', click: cmd('open-settings', 'providers') },
+      { label: '权限与运行', click: cmd('open-settings', 'permissions') },
+      { label: '高级（外部智能体、MCP、联网、外观、存储）', click: cmd('open-settings', 'advanced') },
     ] },
     { label: '朝堂', submenu: [
       { label: '上朝仪式', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('ceremony') },
@@ -253,6 +240,14 @@ app.whenReady().then(async () => {
   });
   installPreview(rt, (url) => send({ type: 'preview_blocked', url }));
   installOrchestrator(rt);
+  // 零配置: first launch with no model service → find one on this Mac (shell env keys, local Ollama)
+  if (!rt.providers.length && !process.env.EDICT_E2E) {
+    const r0 = rt;
+    void loginShellEnv()
+      .then((env) => autoDetectProviders(r0, env, r0.opts.fetchImpl))
+      .then((r) => { if (r.added.length) send({ type: 'toast', level: 'info', message: `已自动接入：${r.added.map((a) => a.name).join('、')}，可以直接开始任务` }); })
+      .catch(() => undefined);
+  }
   loadSkills(rt);
   rt.mcp.load();
   nativeTheme.themeSource = rt.settings.theme;
@@ -261,10 +256,10 @@ app.whenReady().then(async () => {
   acp = createAcpService(rt, { confirmClient: confirmAcpClient, confirmWorkspace: confirmAcpWorkspace, highRiskInEdictOnly: rt.settings.acpHighRiskInEdictOnly !== false, log: (l) => console.log(l) });
   const followAcp = (on: boolean) => void acp?.setEnabled(on).catch((err) => send({ type: 'toast', level: 'error', message: `编辑器接入（ACP）无法启动：${(err as Error).message}` }));
   followAcp(!!rt.settings.acpEnabled);
-  // 定时旨意: the Mac does not go to sleep while a scheduled edict is working (not while it waits on the emperor)
+  // the Mac does not go to sleep while a task is working (not while it waits for you)
   let awake: number | null = null;
   const followAwake = () => {
-    const want = rt.schedules.keepAwake();
+    const want = [...rt.tasks.values()].some((t) => !['Done', 'Cancelled', 'Blocked', 'PendingConfirm', 'Pending'].includes(t.state) && ![...rt.approvals.values()].some((a) => a.taskId === t.id));
     if (want && awake == null) awake = powerSaveBlocker.start('prevent-app-suspension');
     else if (!want && awake != null) {
       powerSaveBlocker.stop(awake);
@@ -310,7 +305,6 @@ app.whenReady().then(async () => {
   watchWorkspace(rt.workspace?.root ?? null);
   firstLaunchNotice();
   resumeAll(rt);
-  rt.schedules.start();
   if (smokeTest) {
     setTimeout(() => {
       console.log('[smoke] ok', JSON.stringify({ tasks: rt.tasks.size, dataDir }));

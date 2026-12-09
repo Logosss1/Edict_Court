@@ -22,16 +22,15 @@ export function defaultSettings(): Settings {
     theme: 'system',
     lastWorkspace: null,
     composerHidden: false,
-    agentPaneHidden: false,
     language: 'zh',
-    confirmWriteTasks: true,
+    confirmWriteTasks: false,
     autoResumeSafe: true,
     nodeTimeoutMin: 30,
     workspacePerms: {},
     acpEnabled: false,
     acpHighRiskInEdictOnly: true,
     askTimeoutMin: 10,
-    grillAsk: true,
+    grillAsk: false,
     agentSampling: {},
     migrations: ['plan-gate-full-off'],
     canon: [],
@@ -43,6 +42,7 @@ export function defaultSettings(): Settings {
     web: defaultWebSettings(),
     sandbox: defaultSandboxSettings(),
     requirementCheck: { lite: true, full: true, maxSupplement: 1 },
+    attendants: { custom: [], builtin: {} },
   };
 }
 

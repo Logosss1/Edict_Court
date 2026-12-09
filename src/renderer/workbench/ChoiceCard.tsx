@@ -12,26 +12,26 @@ import type { ApprovalChoice, ApprovalRequest } from '../../shared/types';
 import { GrillCard } from './GrillCard';
 
 const KIND_HEAD: Record<string, { icon: string; label: string }> = {
-  write_task: { icon: 'edit', label: '写任务开工 · 请皇上定夺' },
-  question: { icon: 'help', label: '官员请旨' },
+  write_task: { icon: 'edit', label: '写任务开工 · 请你定夺' },
+  question: { icon: 'help', label: 'Agent请旨' },
   escalate: { icon: 'key', label: '请求加权限' },
   loop: { icon: 'refresh', label: '疑似重复操作' },
-  worktree: { icon: 'merge', label: '结案 · 工作树如何处理' },
-  search_setup: { icon: 'globe', label: '官员上疏 · 需要联网搜索' },
+  worktree: { icon: 'merge', label: '完成 · 工作树如何处理' },
+  search_setup: { icon: 'globe', label: 'Agent上疏 · 需要联网搜索' },
   web_domain: { icon: 'globe', label: '抓取网页 · 新网站' },
   sandbox: { icon: 'lock', label: '命令被沙箱拦下' },
-  guest: { icon: 'users', label: '客卿改了文件 · 请皇上定夺' },
+  guest: { icon: 'users', label: '客卿改了文件 · 请你定夺' },
   attempt: { icon: 'layers', label: '排班办完 · 请选一路' },
 };
-/** an older edict's 太子追问 (the prince no longer asks; 细问 by the planning official replaced it) */
-const PRINCE_HEAD = { icon: 'help', label: '太子请旨' };
+/** an older edict's 分拣者追问 (the prince no longer asks; 细问 by the planning official replaced it) */
+const PRINCE_HEAD = { icon: 'help', label: '分拣者请旨' };
 
 /** Choices to show: the request's own, or 准许 / 驳回 for plain approvals. */
 export function choicesOf(a: ApprovalRequest): ApprovalChoice[] {
   if (a.choices?.length) return a.choices;
   return [
     { id: '', label: a.risk === 'high' ? '准许（高风险）' : '准许', hint: a.risk === 'high' ? '仅这一次；之后同类操作仍会问你' : undefined, approve: true, tone: a.risk === 'high' ? 'danger' : 'primary' },
-    { id: '', label: '驳回', hint: '官员会换个做法，或在结论里说明', approve: false, tone: 'danger', comment: 'optional' },
+    { id: '', label: '驳回', hint: 'Agent会换个做法，或在结论里说明', approve: false, tone: 'danger', comment: 'optional' },
   ];
 }
 
@@ -86,7 +86,7 @@ export function ChoiceCard({ a, active }: { a: ApprovalRequest; active: boolean 
   const c = choices[sel];
   const needNote = c?.comment === 'required';
   const kindHead = a.kind === 'question' && a.agentId === 'taizi' ? PRINCE_HEAD : KIND_HEAD[a.kind ?? ''];
-  const head = a.risk === 'high' && a.kind !== 'question' ? { icon: 'alert', label: '高风险操作 · 须皇上确认' } : kindHead ?? { icon: 'shield', label: '操作待批准' };
+  const head = a.risk === 'high' && a.kind !== 'question' ? { icon: 'alert', label: '高风险操作 · 须你确认' } : kindHead ?? { icon: 'shield', label: '操作待批准' };
 
   const decide = async (i = sel, configured = false) => {
     const ch = choices[i];
