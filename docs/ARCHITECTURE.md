@@ -1,10 +1,12 @@
 # 架构
 
+3.0 起工作台用直白用语（任务、规划、审查、执行、验收并合并），代码和本文仍沿用内部名称（旨意、中书省、门下省、六部等），对应关系：任务 = 旨意，规划 = 中书省，审查 = 门下省，执行 = 尚书省 / 六部，单人 = Solo，制衡 = Court Lite。
+
 ```
 ┌──────────────────────── Renderer（sandbox, contextIsolation）────────────────────────┐
 │  工作台（React）               朝堂（Phaser 3 + React 浮层）                           │
 │  Monaco · xterm · 面板          十个俯视像素场景与宫城舆图                              │
-│  设置中心（settings/）· 待办 · 看板 · Agent 栏决策卡 / 方案卡 · 结案对话框            │
+│  4 屏（任务 / 历史 / 审计 / 使用说明）· 3 页设置 · 决策卡 / 方案卡 · 验收并合并        │
 │            └──────────── 同一个 store（主进程事件的投影）────────────┘               │
 └───────────────────────────── preload: window.edict.invoke / onEvent ──────────────────┘
                                         │ IPC（白名单 API：src/main/api.ts）
@@ -21,6 +23,7 @@
 │  └─ persist.ts        SHA-256 哈希链审计、内容寻址快照、JSONL 活动流                    │
 │ MCP（src/main/mcp）· LSP（src/main/lsp）· ACP（src/main/acp）· 客卿（src/main/guests） │
 │ LLM adapters（src/main/llm）：OpenAI Chat / Anthropic Messages / OpenAI Responses（SSE）│
+│   + cli.ts：已登录的 Claude Code / Codex 当模型 · autoDetect.ts：首次打开自动查找模型   │
 │ Services：workspace、exec、git、worktree、shadowSnapshot、sandbox、web、search、terminal│
 └──────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -35,12 +38,14 @@
 
 执行阶段按子任务依赖调度：只读子任务并行（默认 3 路），写入与验证子任务单独执行，同一道旨意同时只有一个写入者。有独立工作树的旨意之间互不排队。
 
-## Court Lite 与 Full Court
+## 单人、制衡与完整三省
 
-| 步骤 | Lite | Full |
+新建任务只有单人（Solo）和制衡（Court Lite，默认）。完整三省（Full Court）不能再新建，旧任务照常打开。
+
+| 步骤 | 制衡 | 完整三省（旧任务） |
 |---|---|---|
 | 太子分拣 | ✓ | ✓ |
-| 规划前细问 | ✓ | ✓ |
+| 规划前细问 | 默认关 | 默认关 |
 | 朝堂议政 | — | 可选 |
 | 中书规划 | 1–3 子任务 | 2–6 子任务 |
 | 门下审议 | 封驳上限 1 | 封驳上限 3 |
@@ -72,7 +77,8 @@
 
 ## 执行与权限
 
-- 写任务开工前发审批卡；操作按风险允许 / 询问 / 拒绝，允许规则可按旨意或工作区保存。发版、部署命令每次都问。
+- 操作按风险允许 / 询问 / 拒绝，允许规则可按旨意或工作区保存。发版、部署命令每次都问。写任务开工前确认默认关。
+- 旨意有自己的工作树时，「自动编辑」下非高风险命令直接放行（`permissions.ts`）；排了多路的子任务不放行。
 - 成果核验不采信自报：产物不存在或写任务没有改动时标为成果存疑。
 - 命令改动快照（`shadowSnapshot.ts`）：`run_command` 前后各做一次影子 git 快照，改动可撤回、可撤回并重做。
 - 命令沙箱（`sandbox.ts`）：macOS `sandbox-exec`，被拦下时发决策卡。
@@ -82,29 +88,35 @@
 
 ## 旨意工作树
 
-协同旨意在有提交的 git 仓库里会建 `edict/<旨意号>` 分支和独立工作树，工具、预览、语言服务与终端都指向它。结案时选合并 / 保留分支 / 丢弃。「设置 › 工作树」可配置复制文件、链接依赖、准备脚本和端口块（`worktreeSetup.ts`）。同一子任务可排两三路并行尝试（`attempts.ts`、`attemptRun.ts`），门下省评比后合并选中的一路。
+协同旨意在有提交的 git 仓库里会建 `edict/<旨意号>` 分支和独立工作树，工具、预览、语言服务与终端都指向它。最终关卡的「验收并合并」一步完成验收和合并；也可保留分支或丢弃。合并有冲突时主工作区不动：`services/worktree.ts` 的 `mergeIntoWorktree` 把主分支合进旨意工作树，冲突标记留在那里，改好（标记清完）再合并。合并与提交信息用英文：`task: <标题>`、`Merge task <编号>: <标题>`。「设置 › 工作树」可配置复制文件、链接依赖、准备脚本和端口块（`worktreeSetup.ts`）。同一子任务可排两三路并行尝试（`attempts.ts`、`attemptRun.ts`），门下省评比后合并选中的一路。
+
+## 模型的自动查找与命令行模型
+
+- `autoDetect.ts`：还没有模型服务时自动查找，只增不改：登录 shell 环境变量里的 API Key（Anthropic、OpenAI、DeepSeek、Kimi、Qwen、GLM）→ 已登录的 Claude Code → Codex → 本机 Ollama / LM Studio（11434、1234 端口）。首屏「自动查找」走同一逻辑。`EDICT_DETECT_CLI=0` 关掉命令行查找（测试用）。
+- `llm/cli.ts`：`claude-cli` / `codex-cli` 两种协议，`baseUrl` 存可执行文件路径。每一步起一次命令行，不给它任何工具、MCP 或用户 hooks；Edict 在提示词里描述自己的工具，从回答里的 JSON 块读回工具调用，读写文件和命令仍走 Edict 的权限与工作树。
+- Gemini CLI 等 ACP 智能体不当模型，只作为外部智能体承办子任务。
 
 ## 协同设计
 
-`CollabDesign`（`shared/design.ts`）= 角色 + 步骤 + 规则 + 可选的朝堂站位。`validateDesign` 保证没有绕过门下省的路径。设计按版本存放在 `<dataDir>/designs/`，旨意下达时固定版本；内置三省六部只读。
+`CollabDesign`（`shared/design.ts`）= 角色 + 步骤 + 规则 + 可选的朝堂站位。`validateDesign` 保证没有绕过门下省的路径。3.0 去掉了流程设计器界面，内置设计和已有设计照常运行。
 
 ## 存储
 
 `edict.db` 用 Electron 自带的 `node:sqlite`，任务、议政、会话、奏折等各一张表，设置放在 `kv` 表，表结构通过只增的迁移列表演进。运行时只标记改动，250 ms 后在一个事务里写入。「立即备份」用 `VACUUM INTO` 生成 `backups/edict-<时间>.db`。审计、活动流和快照是数据库旁边的文件。
 
-## MCP、LSP、ACP 与客卿
+## MCP、LSP、ACP 与外部智能体
 
 - **MCP**：stdio、Streamable HTTP 与旧版 SSE；tools、resources、prompts 与远程服务 OAuth 登录；按官员授权。
 - **LSP**：在本机查找 24 种常见语言服务器（不自动安装），给编辑器诊断和官员的 `lsp` 工具。
 - **ACP**：编辑器经本机 Unix 套接字下旨，每个编辑器首次连接须批准。
-- **客卿**：支持 ACP 的外部编程智能体可承办子任务，只在旨意工作树里工作，请求经 Edict 的权限与沙箱；起不来时由本部官员接手。
+- **外部智能体**（代码里叫 guests）：支持 ACP 的外部编程智能体可承办子任务，只在旨意工作树里工作，请求经 Edict 的权限与沙箱；起不来时由本部官员接手。
 
-## 定时旨意
+## 已移除的模块（3.0）
 
-`scheduler.ts` 每 30 秒检查到点的定时旨意，按排定时的文件夹、模式与权限直接下旨，错过的补跑一次。官员可用 `propose_schedule` 提议，由皇上准奏。
+定时旨意（调度器与 `propose_schedule`；`scheduler.ts` 只留旧任务的说明文字）、内务府执事（`dispatch_attendant`）、流程设计器界面、旨库模板、天下要闻、小任务面板、技能面板。朝堂议政的后端还在，只在旧的完整三省任务里出现。
 
 ## 两种模式的同步与像素朝堂
 
-渲染进程只有一个 store，是主进程事件流的投影，工作台与朝堂都从它读取、经同一组 IPC 下达命令。朝堂按官员状态播放动作（思考、撰写、请旨下跪、封驳等），按本地时间切换早朝、办公与夜间。
+渲染进程只有一个 store，是主进程事件流的投影，工作台与朝堂都从它读取、经同一组 IPC 下达命令。朝堂是可选视图（⌘J），只在朝堂里使用宫廷用语。朝堂按官员状态播放动作（思考、撰写、请旨下跪、封驳等），按本地时间切换早朝、办公与夜间。
 
 Phaser 3：`pixelArt`、640×360 世界、整数倍缩放，美术按 2 倍精度绘制。十个场景全部由代码绘制，每个场景一个模块 `scripts/pixel/td/<key>.mjs`（接口见 `scripts/pixel/td/SPEC.md`），`npm run assets` 生成 `assets/pixel/` 下的位图与热点数据，并检查每个场景不超过 Tang48 调色板的 48 色。
