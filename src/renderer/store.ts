@@ -320,7 +320,7 @@ export function openTab(tab: Tab) {
 
 export const SETTINGS_TITLE: Record<SettingsSection, string> = {
   appearance: '外观与通知', storage: '存储与备份', providers: '模型服务', routing: 'Agent模型与路由', runtime: '运行策略', permissions: '权限与审批', canon: '典章', web: '联网与搜索',
-  mcp: '连接服务', skills: '技能', attendants: '内务府 · 执事', lsp: '语言服务', guests: '外部智能体', acp: '编辑器接入', worktrees: '工作树', advanced: '高级', audit: '审计日志', help: '使用说明',
+  mcp: '连接服务', skills: '技能', attendants: '能力库', lsp: '语言服务', guests: '外部智能体', acp: '编辑器接入', worktrees: '工作树', advanced: '高级', audit: '审计日志', help: '使用说明',
 };
 
 /** Open the settings center tab on a page. */

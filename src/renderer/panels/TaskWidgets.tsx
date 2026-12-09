@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { MinistryId, ModelRef, Plan, RequirementCheck, Requirements, RevertResult, RunNode, Subtask, Task, TaskState } from '../../shared/types';
 import { VERDICT_LABEL, VERDICT_MARK, normReqId, reqLabel } from '../../shared/requirements';
 import { tierLabel } from '../../shared/reasoning';
-import { AGENT_MAP, MINISTRIES, STATE_LABEL, TERMINAL } from '../../shared/court';
+import { AGENT_MAP, MINISTRIES, PLAIN_STATE_LABEL, TERMINAL } from '../../shared/court';
 import { call } from '../api';
 import { toast, useStore, openTab, openSettings } from '../store';
 import { Icon } from '../common/Icon';
@@ -126,13 +126,13 @@ export function PlanEditor({ plan, onChange, readOnly, task }: { plan: Plan; onC
               {!depts.some((m) => m.id === s.dept) && <option value={s.dept}>{roleInfo(task, s.dept).name}</option>}
             </select>
             {(usable.length > 0 || (s.executor && s.executor !== 'self')) && task?.tier !== 'solo' && !s.lanes?.length && (
-              <select className="input pe-exec" value={s.executor ?? ''} disabled={readOnly} onChange={(e) => setSub(i, { executor: e.target.value || undefined })} title="由谁办：本部Agent，或请本机的外部智能体（客卿）代办" data-testid={`pe-exec-${s.id}`}>
-                <option value="">默认：{deptDefault[s.dept] ? `客卿 ${guestLabel(gi, deptDefault[s.dept]!)}` : '本部Agent'}</option>
+              <select className="input pe-exec" value={s.executor ?? ''} disabled={readOnly} onChange={(e) => setSub(i, { executor: e.target.value || undefined })} title="由谁办：本部Agent，或请本机的外部智能体代办" data-testid={`pe-exec-${s.id}`}>
+                <option value="">默认：{deptDefault[s.dept] ? `外部智能体 ${guestLabel(gi, deptDefault[s.dept]!)}` : '本部Agent'}</option>
                 <option value="self">本部Agent办</option>
                 {usable.map((g) => (
-                  <option key={g.id} value={g.id}>客卿 {g.name}</option>
+                  <option key={g.id} value={g.id}>外部智能体 {g.name}</option>
                 ))}
-                {s.executor && s.executor !== 'self' && !usable.some((g) => g.id === s.executor) && <option value={s.executor}>客卿 {guestLabel(gi, s.executor)}（不可用）</option>}
+                {s.executor && s.executor !== 'self' && !usable.some((g) => g.id === s.executor) && <option value={s.executor}>外部智能体 {guestLabel(gi, s.executor)}（不可用）</option>}
               </select>
             )}
             {lanesOk && s.suggestAttempts && <span className="pe-tag sug" title={`规划者：${s.suggestAttempts}`} data-testid={`pe-suggest-${s.id}`}>建议多试</span>}
@@ -333,12 +333,12 @@ export async function runRevert<R extends RevertResult>(what: string, fn: (force
   }
 }
 
-/** 撤回本旨改动: every unreverted change of the edict, after a confirm. */
+/** 撤回本任务改动: every unreverted change of the edict, after a confirm. */
 export async function revertTaskChanges(task: Task) {
   const files = new Set(task.changes.filter((c) => !c.reverted).map((c) => c.path));
   const cmd = task.changes.some((c) => !c.reverted && c.via === 'command');
   if (!(await call<boolean>('confirm', `撤回「${task.title}」的全部文件改动？`, `${files.size} 个文件会恢复到Agent动手之前${cmd ? '（包括命令产生的改动）' : ''}。撤回会记入审计，任务本身不会取消。`))) return;
-  await runRevert('撤回本旨改动', (force) => call<RevertResult>('revertTask', task.id, force));
+  await runRevert('撤回本任务改动', (force) => call<RevertResult>('revertTask', task.id, force));
 }
 
 export function ChangesList({ task, onOpen }: { task: Task; onOpen?: (path: string) => void }) {
@@ -365,7 +365,7 @@ export function ChangesList({ task, onOpen }: { task: Task; onOpen?: (path: stri
             <span className={`git-badge git-${last.op === 'create' ? 'added' : last.op === 'delete' ? 'deleted' : 'modified'}`}>{last.op === 'create' ? 'A' : last.op === 'delete' ? 'D' : 'M'}</span>
             <span className={`tree-name ${last.oversize ? '' : 'clickable'}`} onClick={() => !last.oversize && openDiff(p)} title={last.oversize ? '超过快照大小上限：只记录了改动，没有保存内容，无法查看差异或撤回' : undefined}>{p}</span>
             {list.some((c) => c.via === 'command') && <span className="chg-tag cmd" title={[...new Set(list.filter((c) => c.via === 'command').map((c) => c.command ?? ''))].join('\n')} data-testid="change-via-command">命令改动 · {shortCmd(list.find((c) => c.via === 'command')?.command)}</span>}
-            {list.some((c) => c.via === 'guest') && <span className="chg-tag guest" title="客卿用它自带的工具改的（没有经过 Edict 的工具，由快照对比发现）" data-testid="change-via-guest">客卿 {list.find((c) => c.via === 'guest')?.command}</span>}
+            {list.some((c) => c.via === 'guest') && <span className="chg-tag guest" title="外部智能体用它自带的工具改的（没有经过 Edict 的工具，由快照对比发现）" data-testid="change-via-guest">外部智能体 {list.find((c) => c.via === 'guest')?.command}</span>}
             {last.oversize && <span className="chg-tag" data-testid="change-oversize">大文件 · 不可撤回</span>}
             {last.binary && !last.oversize && <span className="chg-tag">二进制</span>}
             <span className="muted small">{AGENT_MAP[last.agentId]?.name} · {list.length} 次</span>
@@ -398,7 +398,7 @@ export function ChangesList({ task, onOpen }: { task: Task; onOpen?: (path: stri
 const shortCmd = (c?: string) => (!c ? 'cmd' : c.length > 28 ? `${c.slice(0, 27)}…` : c);
 
 export function StateLabel({ task }: { task: Task }) {
-  return <>{STATE_LABEL[task.state]}{task.paused ? ' · 已叫停' : ''}{task.gate ? ' · 待验收' : ''}</>;
+  return <>{PLAIN_STATE_LABEL[task.state]}{task.paused ? ' · 已叫停' : ''}{task.gate ? ' · 待验收' : ''}</>;
 }
 
 export function useSelectedTask() {

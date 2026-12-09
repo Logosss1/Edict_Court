@@ -40,7 +40,7 @@ function statusOf(n: RunNode | undefined, waitingApproval: boolean): { text: str
       return v && v.status !== 'done' ? { text: `成果存疑${suffix}`, cls: 'warn' } : { text: `✓ 完成${suffix}`, cls: 'ok' };
     }
     case 'failed':
-      return n.exitStatus === 'rejected' ? { text: '已驳回', cls: 'bad' } : { text: '失败', cls: 'bad' };
+      return n.exitStatus === 'rejected' ? { text: '已打回', cls: 'bad' } : { text: '失败', cls: 'bad' };
     case 'cancelled':
       return { text: '中断', cls: 'bad' };
     case 'skipped':
@@ -56,9 +56,9 @@ function AttendantChip({ task, sub }: { task: Task; sub: Task['plan'] extends { 
   if (runs.length) {
     const done = runs.filter((r) => r.status === 'done').length;
     const names = [...new Set(runs.map((r) => r.name))].join('、');
-    return <span className="pc-lanes" title={runs.map((r) => `${r.name}：${r.brief}${r.status === 'done' ? ` → 办完${r.file ? ` ${r.file}` : ''}` : r.status === 'failed' ? ` ✗ ${r.error ?? ''}` : ' …'}`).join('\n')} data-testid={`plan-attendants-${sub.id}`}>执事 {names} · {done}/{runs.length}</span>;
+    return <span className="pc-lanes" title={runs.map((r) => `${r.name}：${r.brief}${r.status === 'done' ? ` → 办完${r.file ? ` ${r.file}` : ''}` : r.status === 'failed' ? ` ✗ ${r.error ?? ''}` : ' …'}`).join('\n')} data-testid={`plan-attendants-${sub.id}`}> 能力 {names} · {done}/{runs.length}</span>;
   }
-  if (sub.attendants?.length) return <span className="pc-lanes muted" title="规划者建议这个子任务派这些执事；由分派者决定" data-testid={`plan-attendants-${sub.id}`}>拟派 {sub.attendants.join('、')}</span>;
+  if (sub.attendants?.length) return <span className="pc-lanes muted" title="规划者建议这个子任务用这些能力；由分派者决定" data-testid={`plan-attendants-${sub.id}`}>拟派 {sub.attendants.join('、')}</span>;
   return null;
 }
 
@@ -92,7 +92,7 @@ export function PlanCard({ task }: { task: Task }) {
                 <code className="sid">{s.id}</code>
                 <span className="ellipsis st-title" title={`${s.title}\n${s.detail}${s.covers?.length ? `\n负责：${s.covers.map(reqLabel).join('、')}` : ''}`}>{s.title}</span>
                 <span className={`eff ${eff.cls}`} title={eff.tip}>{eff.label}</span>
-                <span className="muted dept" title={n?.guest ? `${AGENT_MAP[s.dept]?.name}请客卿 ${n.guest.name} 代办` : undefined}>{AGENT_MAP[s.dept]?.name}{n?.guest ? <span className="pc-guest" data-testid={`plan-guest-${s.id}`}> · {n.guest.name}</span> : null}</span>
+                <span className="muted dept" title={n?.guest ? `${AGENT_MAP[s.dept]?.name}请外部智能体 ${n.guest.name} 代办` : undefined}>{AGENT_MAP[s.dept]?.name}{n?.guest ? <span className="pc-guest" data-testid={`plan-guest-${s.id}`}> · {n.guest.name}</span> : null}</span>
                 {lanes && <span className="pc-lanes clickable" title={lanes.tip} onClick={() => openAttempts(task.id)} data-testid={`plan-lanes-${s.id}`}>{lanes.text}</span>}
                 <AttendantChip task={task} sub={s} />
                 <span className={`st ${st.cls}`}>{st.text}</span>

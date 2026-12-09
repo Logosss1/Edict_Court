@@ -137,7 +137,7 @@ function buildMenu() {
       { label: '权限与运行', click: cmd('open-settings', 'permissions') },
       { label: '高级（外部智能体、MCP、联网、外观、存储）', click: cmd('open-settings', 'advanced') },
     ] },
-    { label: '朝堂', submenu: [
+    { label: '朝堂（可选视图）', submenu: [
       { label: '上朝仪式', accelerator: 'CmdOrCtrl+Shift+U', click: cmd('ceremony') },
       { type: 'separator' },
       { label: '太和殿', accelerator: 'CmdOrCtrl+1', click: cmd('court-scene', 'taihe') },
@@ -169,7 +169,7 @@ function createWindow() {
     height: 920,
     minWidth: 1100,
     minHeight: 680,
-    title: 'Edict · 三省六部',
+    title: 'Edict',
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#16120f' : '#f6f1e7',
     ...(isMac ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 13 } } : {}),
@@ -201,16 +201,16 @@ function firstLaunchNotice() {
   void dialog
     .showMessageBox({
       type: 'info',
-      title: '欢迎使用 Edict · 三省六部',
+      title: '欢迎使用 Edict',
       message: '首次启动须知',
       detail: [
         '1. 本安装包未经 Apple 签名与公证。若 macOS 提示"无法验证开发者"，请在「系统设置 → 隐私与安全性」中点击「仍要打开」。仅从可信来源获取安装包。',
         `2. 数据存放位置：${rt.opts.dataDir}（任务、审计、会话、技能）。本地存储不是安全沙箱。`,
         `3. API Key 使用系统钥匙串加密（safeStorage${(rt.opts.secrets.encrypted ? '：可用' : '：不可用，已退化为本地编码存储')}），不会写入日志与审计。`,
-        '4. 外发请求范围：仅发往你在「模型配置」中填写的模型服务地址，以及你主动添加的新闻源 / 远程技能链接。',
+        '4. 外发请求范围：仅发往「设置 › 模型」里的模型服务地址（含自动查找到的），以及你在「设置 › 高级」里主动开启的联网搜索和添加的 MCP 服务。',
         '5. Agent 只能在所打开的工作区内读写；高风险命令（删除、提权、推送、网络外发等）必须经你确认。',
       ].join('\n\n'),
-      buttons: ['朕已知晓'],
+      buttons: ['知道了'],
     })
     .then(() => fs.writeFileSync(marker, new Date().toISOString()));
 }
@@ -329,7 +329,7 @@ async function confirmAcpClient(info: { name?: string; title?: string; version?:
     defaultId: 1,
     cancelId: 1,
     message: `编辑器「${name}」请求接入 Edict（ACP）`,
-    detail: `${info.name ?? ''} ${info.version ?? ''}\n允许后，该编辑器可以在当前工作区下达旨意、驱动各部执行并回应权限请求（高风险操作仍须在 Edict 里确认）。仅本次运行期间有效。`,
+    detail: `${info.name ?? ''} ${info.version ?? ''}\n允许后，该编辑器可以在当前工作区提交任务、让 Agent 执行并回应权限请求（高风险操作仍须在 Edict 里确认）。仅本次运行期间有效。`,
   };
   const r = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts);
   return r.response === 0;

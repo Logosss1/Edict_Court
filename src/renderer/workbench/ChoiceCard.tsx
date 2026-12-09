@@ -20,7 +20,7 @@ const KIND_HEAD: Record<string, { icon: string; label: string }> = {
   search_setup: { icon: 'globe', label: 'Agent上疏 · 需要联网搜索' },
   web_domain: { icon: 'globe', label: '抓取网页 · 新网站' },
   sandbox: { icon: 'lock', label: '命令被沙箱拦下' },
-  guest: { icon: 'users', label: '客卿改了文件 · 请你定夺' },
+  guest: { icon: 'users', label: '外部智能体改了文件 · 请你定夺' },
   attempt: { icon: 'layers', label: '排班办完 · 请选一路' },
 };
 /** an older edict's 分拣者追问 (the prince no longer asks; 细问 by the planning official replaced it) */
@@ -31,7 +31,7 @@ export function choicesOf(a: ApprovalRequest): ApprovalChoice[] {
   if (a.choices?.length) return a.choices;
   return [
     { id: '', label: a.risk === 'high' ? '准许（高风险）' : '准许', hint: a.risk === 'high' ? '仅这一次；之后同类操作仍会问你' : undefined, approve: true, tone: a.risk === 'high' ? 'danger' : 'primary' },
-    { id: '', label: '驳回', hint: 'Agent会换个做法，或在结论里说明', approve: false, tone: 'danger', comment: 'optional' },
+    { id: '', label: '打回', hint: 'Agent会换个做法，或在结论里说明', approve: false, tone: 'danger', comment: 'optional' },
   ];
 }
 
@@ -185,7 +185,7 @@ export function ChoiceCard({ a, active }: { a: ApprovalRequest; active: boolean 
         />
       )}
       <div className="cc-foot">
-        <span className="muted">{active ? `数字键选择 · ⏎ 确定${choices.some((x) => !x.approve) ? ' · Esc 驳回' : ''}` : '双击选项直接确定'}</span>
+        <span className="muted">{active ? `数字键选择 · ⏎ 确定${choices.some((x) => !x.approve) ? ' · Esc 打回' : ''}` : '双击选项直接确定'}</span>
         <button className={`btn sm ${c && !c.approve ? 'danger' : 'primary'}`} disabled={busy || (needNote && !note.trim())} onClick={() => void decide()} data-testid="ap-confirm">
           {busy ? '…' : '确定'}
         </button>

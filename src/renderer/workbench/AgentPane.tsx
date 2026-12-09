@@ -77,8 +77,8 @@ export function AgentPane() {
             <div className="ap-controls">
               <TaskControls task={task} />
               {task.changes.some((c) => !c.reverted) && (
-                <button className="btn sm" {...tip('撤回本旨改动', '把这个任务改过的文件全部恢复原状（命令产生的改动也算）；任务本身不取消', undefined, 'below')} onClick={() => void revertTaskChanges(task)} data-testid="revert-task">
-                  <Icon name="undo" size={12} /> 撤回本旨改动
+                <button className="btn sm" {...tip('撤回本任务改动', '把这个任务改过的文件全部恢复原状（命令产生的改动也算）；任务本身不取消', undefined, 'below')} onClick={() => void revertTaskChanges(task)} data-testid="revert-task">
+                  <Icon name="undo" size={12} /> 撤回本任务改动
                 </button>
               )}
               {task.state === 'Blocked' && !failedModelNode(task) && <span className="muted small ellipsis" title={task.blockedReason}>⚠ {task.blockedReason}</span>}
@@ -253,8 +253,8 @@ export function Composer({ variant = 'pane' }: { variant?: 'pane' | 'court' }) {
     <div className={`composer ${variant} ${oral ? 'oral' : ''}`} data-testid="composer">
       {live && (
         <div className="oral-switch" role="radiogroup" aria-label="输入框用途">
-          <button role="radio" aria-checked={oral} className={oral ? 'on' : ''} onClick={() => setOralPick(true)} {...tip('传追加指示', '对正在办的这个任务追加指示：正在干活的Agent下一步就会读到并照办，后面的审议、对照检查也按追加指示来', undefined, 'above')} data-testid="oral-mode">追加指示给本旨</button>
-          <button role="radio" aria-checked={!oral} className={!oral ? 'on' : ''} onClick={() => setOralPick(false)} {...tip('新下任务', '另起一道新的任务，和正在办的这道无关', undefined, 'above')} data-testid="new-edict-mode">新下任务</button>
+          <button role="radio" aria-checked={oral} className={oral ? 'on' : ''} onClick={() => setOralPick(true)} {...tip('传追加指示', '对正在办的这个任务追加指示：正在干活的Agent下一步就会读到并照办，后面的审议、对照检查也按追加指示来', undefined, 'above')} data-testid="oral-mode">追加指示</button>
+          <button role="radio" aria-checked={!oral} className={!oral ? 'on' : ''} onClick={() => setOralPick(false)} {...tip('新任务', '另开一个新任务，和正在做的这个无关', undefined, 'above')} data-testid="new-edict-mode">新任务</button>
           {oral && <span className="muted small ellipsis">对「{selected!.title}」</span>}
         </div>
       )}
@@ -311,8 +311,8 @@ export function Composer({ variant = 'pane' }: { variant?: 'pane' | 'court' }) {
       </div>
       <div className="composer-row">
         {effTier === 'full' && !custom && (
-          <label className="chk small" {...tip('朝堂议政', '规划前先让几位Agent辩论一轮，想得更周全，但更费 token', undefined, 'above')}>
-            <input type="checkbox" checked={debate} onChange={(e) => setDebate(e.target.checked)} /> 朝堂议政
+          <label className="chk small" {...tip('规划前讨论', '规划前先让几位Agent辩论一轮，想得更周全，但更费 token', undefined, 'above')}>
+            <input type="checkbox" checked={debate} onChange={(e) => setDebate(e.target.checked)} /> 规划前讨论
           </label>
         )}
         {effTier !== 'solo' && settings.grillAsk !== false && (

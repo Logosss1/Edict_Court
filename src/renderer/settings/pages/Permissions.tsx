@@ -147,8 +147,8 @@ export function PermissionsPage() {
         </Sec>
 
         <Sec title="写任务与续跑">
-          <Row label="每个写任务开工前问一次" desc={<>准许 / 本子任务内免询问 / 改为只读 / 驳回，可附批示。{mode === 'auto' && <span className="permp-dim">（全自动模式下不问）</span>}</>}>
-            <Toggle on={s.confirmWriteTasks !== false} onChange={(v) => void up({ confirmWriteTasks: v })} label="每个写任务开工前问一次" testid="confirm-write-tasks" />
+          <Row label="写任务开工前确认" desc={<>默认关。批准 / 本子任务内免询问 / 改为只读 / 打回，可附批示。{mode === 'auto' && <span className="permp-dim">（全自动模式下不问）</span>}</>}>
+            <Toggle on={s.confirmWriteTasks !== false} onChange={(v) => void up({ confirmWriteTasks: v })} label="写任务开工前确认" testid="confirm-write-tasks" />
           </Row>
           <Row label="应用重启后，自动续跑没改过文件的步骤" desc="改过文件的步骤会停下来，等你核对后再重试">
             <Toggle on={s.autoResumeSafe !== false} onChange={(v) => void up({ autoResumeSafe: v })} label="应用重启后自动续跑没改过文件的步骤" testid="auto-resume-safe" />
@@ -223,8 +223,8 @@ export function PermissionsPage() {
         </Sec>
 
         <Sec title="规划前细问" note="· 规划者（协同设计里是负责规划的角色）先把任务问清楚再规划">
-          <Row label="制衡 / 完整三省 开始后先细问" desc="一轮问几个问题，每个都附推荐答案，不改就是按推荐；Agent自己查到的事实列出来，你确认后才用。轮数不限，随时可以「不必再问，开始规划」，最后照你准了的问答纪要办。Solo 和定时任务不问；开始时勾「这道不必问」可以跳过一道。任务里写了「不清楚可以问我」，关了也会问。">
-            <Toggle on={s.grillAsk !== false} onChange={(v) => void up({ grillAsk: v })} label="规划前细问" testid="grill-ask" />
+          <Row label="开始任务后先细问" desc="一轮问几个问题，每个都附推荐答案，不改就是按推荐；Agent自己查到的事实列出来，你确认后才用。轮数不限，随时可以「不必再问，开始规划」，最后照你确认的问答纪要办。默认关；单人任务不问；开始时勾「这道不必问」可以跳过一道。任务里写了「不清楚可以问我」，关了也会问。">
+            <Toggle on={s.grillAsk !== false} onChange={(v) => void up({ grillAsk: v })} label="开始任务后先细问" testid="grill-ask" />
           </Row>
         </Sec>
 

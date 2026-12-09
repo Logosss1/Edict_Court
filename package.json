@@ -1,8 +1,8 @@
 {
   "name": "edict-for-mac",
   "productName": "Edict",
-  "version": "2.3.0-slim",
-  "description": "Edict for Mac — an Apple Silicon desktop AI coding workstation with a pixel court for EDICT's Three Departments and Six Ministries workflow (三省六部像素朝堂 AI 编程工作站)",
+  "version": "3.0.0",
+  "description": "Edict — a macOS (Apple Silicon) desktop workbench for multi-agent coding: describe a task, agents plan, write and review it in a git worktree, you accept and merge once. Optional pixel-court view.",
   "main": "dist/main.js",
   "license": "MIT",
   "private": true,

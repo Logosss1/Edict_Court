@@ -30,7 +30,6 @@ export function CommandPalette() {
       { label: '> 切换 工作台 / 朝堂', hint: '⌘J', run: () => setUI((u) => ({ mode: u.mode === 'court' ? 'workbench' : 'court' })) },
       { label: '> 打开工作区文件夹', hint: '⌘O', run: () => void call('openFolder') },
       { label: '> 显示/隐藏 终端', hint: '⌃`', run: () => setUI((u) => ({ bottomOpen: !u.bottomOpen, bottomTab: 'terminal' })) },
-      { label: '> 上朝仪式', run: () => setUI({ ceremony: true }) },
       ...panels.map(([id, l]) => ({ label: `> 军机处：${l}`, run: () => openPanel(id) })),
     ];
   }, []);

@@ -441,7 +441,7 @@ function ReasoningEditor({ model, protocol, onChange }: { model: ModelInfo; prot
             <option value="yes">看得懂图</option>
             <option value="no">不看图</option>
           </select>
-          <span className="muted small">看得懂图的模型会收到执事画的图、预览截图等图片；不看图的只收到文字说明</span>
+          <span className="muted small">看得懂图的模型会收到预览截图等图片；不看图的只收到文字说明</span>
         </div>
       </div>
       <p className="muted small">修改后点「保存」生效。若服务拒绝思考参数，运行时会自动去掉参数重试一次并提示。</p>
@@ -464,7 +464,7 @@ export function Routing() {
   return (
     <section className="card">
       <h3>分级模型路由（Token 经济性）</h3>
-      <p className="muted small">规划（规划者）、打回（审查者）与 Solo 使用<b>强模型</b>；分拣、派发、执行、议政发言等粗活使用<b>经济模型</b>。</p>
+      <p className="muted small">规划（规划者）、打回（审查者）与 Solo 使用<b>强模型</b>；分拣、派发、执行、讨论发言等粗活使用<b>经济模型</b>。</p>
       <div className="form-grid">
         <label>强模型</label>
         <ModelSelect value={s.routing?.strong} onChange={(r) => up({ ...s.routing, strong: r })} />
@@ -563,9 +563,9 @@ export function Policy() {
           <label className="chk small"><input type="checkbox" checked={s.planGate?.lite} onChange={(e) => up({ planGate: { ...s.planGate, lite: e.target.checked } })} /> Lite：确认计划</label>
           <label className="chk small"><input type="checkbox" checked={s.finalGate} onChange={(e) => up({ finalGate: e.target.checked })} /> 汇报须验收完成</label>
         </div>
-        <label>朝堂议政</label>
+        <label>规划前讨论</label>
         <div className="row-gap">
-          <label className="chk small"><input type="checkbox" checked={s.debateBeforePlan} onChange={(e) => up({ debateBeforePlan: e.target.checked })} /> 完整三省 默认规划前议政</label>
+          <label className="chk small"><input type="checkbox" checked={s.debateBeforePlan} onChange={(e) => up({ debateBeforePlan: e.target.checked })} /> 完整三省 默认规划前讨论</label>
           <label className="small">轮数 <input className="input num" type="number" min={1} max={5} value={s.debateRounds} onChange={(e) => up({ debateRounds: +e.target.value })} /></label>
         </div>
         <label>执行者并行度</label>

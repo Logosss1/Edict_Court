@@ -45,7 +45,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
         <UsageLine task={task} />
         <div className="row-gap">
           <TaskControls task={task} />
-          {task.changes.some((c) => !c.reverted) && <button className="btn sm" onClick={() => void revertTaskChanges(task)} data-testid="td-revert-task"><Icon name="undo" size={12} /> 撤回本旨改动</button>}
+          {task.changes.some((c) => !c.reverted) && <button className="btn sm" onClick={() => void revertTaskChanges(task)} data-testid="td-revert-task"><Icon name="undo" size={12} /> 撤回本任务改动</button>}
           <button className="btn sm" onClick={() => setUI({ mode: 'court', review: { taskId: task.id }, courtScene: 'taihe' })}><Icon name="crown" size={12} /> 朝堂批阅</button>
           {['Done', 'Cancelled'].includes(task.state) && <button className="btn sm" onClick={async () => { await navigator.clipboard.writeText(await call<string>('memorialMarkdown', task.id)); toast('汇报已复制为 Markdown', 'success'); }}><Icon name="copy" size={12} /> 复制汇报</button>}
         </div>
@@ -81,7 +81,7 @@ function Nodes({ task }: { task: Task }) {
         {task.nodes.map((n) => (
           <tr key={n.id} className={`node-${n.status}`}>
             <td>{n.label}<div className="muted small"><code>{n.id}</code></div></td>
-            <td><AgentChip id={n.agentId} small />{n.guest && <div className="muted small" data-testid="td-node-guest">客卿 {n.guest.name} 代办</div>}</td>
+            <td><AgentChip id={n.agentId} small />{n.guest && <div className="muted small" data-testid="td-node-guest">外部智能体 {n.guest.name} 代办</div>}</td>
             <td><span className={`node-status st-${n.status}`}>{({ pending: '待执行', running: '执行中', done: '完成', failed: '失败', skipped: '跳过', waiting: '等待', cancelled: '中断' } as Record<string, string>)[n.status]}</span>{n.exitStatus && <div className="muted small">exit={n.exitStatus}</div>}</td>
             <td>{n.attempts}</td>
             <td className="small">{n.model ?? '—'}{n.effort && <span className="chip chip-sm" title="思考程度">{tierLabel(n.effort)}</span>}<div className="muted"><code>{n.runId ?? ''}</code></div></td>

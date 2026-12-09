@@ -316,7 +316,7 @@ async function step(rt: Runtime, t: Task): Promise<boolean> {
     case 'Review':
       return stepReview(rt, t);
     case 'PendingConfirm':
-      if (!t.gate) rt.setGate(t, { kind: 'final', message: '请御览回奏与改动，准奏则结案，封驳则发回返工' });
+      if (!t.gate) rt.setGate(t, { kind: 'final', message: '请查看汇报与改动：验收并合并，或打回返工' });
       return false;
     default:
       return false;
@@ -866,8 +866,8 @@ async function stepReview(rt: Runtime, t: Task): Promise<boolean> {
   const unmet = requirementCheckOn(rt, t.tier) ? unmetRequirements(t) : [];
   const doubt = [doubtful.length ? doubtText(doubtful) : '', unmet.length ? `需求未满足：${unmetText(unmet)}` : ''].filter(Boolean).join('；');
   if (rt.settings.finalGate) {
-    rt.transition(t, 'PendingConfirm', 'shangshu', '回奏待皇上御批');
-    rt.setGate(t, { kind: 'final', message: doubt ? `成果存疑：${doubt}。请御览回奏与改动：准奏则结案，封驳则发回返工` : '请御览回奏与改动：准奏则结案，封驳则发回返工' });
+    rt.transition(t, 'PendingConfirm', 'shangshu', '汇报待验收');
+    rt.setGate(t, { kind: 'final', message: doubt ? `成果存疑：${doubt}。请查看汇报与改动：验收并合并，或打回返工` : '请查看汇报与改动：验收并合并，或打回返工' });
     return false;
   }
   if (doubt && !t.reviews.some((r) => r.stage === 'result' && r.round === round && r.reviewer === 'emperor')) {

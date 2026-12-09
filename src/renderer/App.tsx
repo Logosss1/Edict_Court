@@ -62,7 +62,7 @@ export function App() {
             setUI({ palette: true });
             break;
           case 'ceremony':
-            setUI({ ceremony: true });
+            setUI({ mode: 'court', courtScene: 'chengtian', ceremony: true });
             break;
           case 'court-scene':
             setUI({ mode: 'court', courtScene: arg as CourtScene });

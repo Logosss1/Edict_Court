@@ -1,5 +1,5 @@
 import type { Usage, TaskState, AgentId } from '../../shared/types';
-import { STATE_COLOR, STATE_LABEL, AGENT_MAP } from '../../shared/court';
+import { STATE_COLOR, PLAIN_STATE_LABEL, AGENT_MAP } from '../../shared/court';
 
 export const fmtTokens = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2)}M` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n)));
 export const fmtCost = (usd: number) => (usd === 0 ? '$0' : usd < 0.01 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(3)}`);
@@ -34,7 +34,7 @@ export function fmtDur(a?: number, b?: number) {
 export function StateChip({ state, small }: { state: TaskState; small?: boolean }) {
   return (
     <span className={`chip ${small ? 'chip-sm' : ''}`} style={{ color: STATE_COLOR[state], borderColor: STATE_COLOR[state] + '66', background: STATE_COLOR[state] + '1a' }}>
-      {STATE_LABEL[state]}
+      {PLAIN_STATE_LABEL[state]}
     </span>
   );
 }

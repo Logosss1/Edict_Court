@@ -31,9 +31,9 @@ export function CeremonyOverlay() {
   const mode = useStore((s) => s.ui.mode);
   const stats = useTodayStats();
   useEffect(() => {
-    // first open of the day → play once (Edict: 每日首次打开播放开场动画)
+    // first open of the day → play once, only when Edict opens in 朝堂 mode (the workbench has no ceremony)
     const s = getState().settings;
-    if (s.ceremonyShownOn !== todayKey() && !navigator.webdriver) {
+    if (getState().ui.mode === 'court' && s.ceremonyShownOn !== todayKey() && !navigator.webdriver) {
       setUI({ ceremony: true });
       void call('updateSettings', { ceremonyShownOn: todayKey() });
     }

@@ -303,7 +303,7 @@ function Welcome() {
       <div className="welcome-actions">
         {!ws && <button className="btn primary" onClick={() => call('openFolder')}><Icon name="folder" /> 打开工作区</button>}
         <button className="btn" onClick={() => setUI({ composerHidden: false })}><Icon name="send" /> 开始（⌘I）</button>
-        <button className="btn" onClick={() => setUI({ mode: 'court' })}><Icon name="crown" /> 上朝（⌘J）</button>
+        <button className="btn" onClick={() => setUI({ mode: 'court' })}><Icon name="crown" /> 朝堂（⌘J）</button>
       </div>
     </div>
   );

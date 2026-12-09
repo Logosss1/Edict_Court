@@ -10,7 +10,7 @@ import type {
   ProviderConfig, RuntimeEvent, Session, Settings, SkillInfo, Snapshot, Task, TaskState, Tier, Usage, FileChange, RunNode, Protocol, ReasoningConfig, ProbeRow, ProbeCell, ModelClass, ReasoningStyle, ReasoningDetectResult, ErrorInfo, RevertResult,
 } from '../../shared/types';
 import { emptyUsage } from '../../shared/types';
-import { AGENTS, AGENT_MAP, STATE_LABEL, agentName, TERMINAL } from '../../shared/court';
+import { AGENTS, AGENT_MAP, PLAIN_STATE_LABEL, STATE_LABEL, agentName, TERMINAL } from '../../shared/court';
 import { AuditLog, BlobStore, JsonlLog } from './persist';
 import { openStateStore, type DocKind, type PersistedSettingsLike, type PersistedStateLike, type SqliteStore } from './sqliteStore';
 import { assertTransition, IllegalTransitionError } from './stateMachine';
@@ -607,7 +607,7 @@ export class Runtime {
     task.state = to;
     task.flow.push({ at: now(), from: STATE_LABEL[from], to: STATE_LABEL[to], remark, state: to });
     this.audit.record(actor, 'transition', { from, to, remark }, task.id);
-    this.activity('state', `${STATE_LABEL[from]} → ${STATE_LABEL[to]}${remark ? `：${remark}` : ''}`, { taskId: task.id, data: { from, to, actor } });
+    this.activity('state', `${PLAIN_STATE_LABEL[from]} → ${PLAIN_STATE_LABEL[to]}${remark ? `：${remark}` : ''}`, { taskId: task.id, data: { from, to, actor } });
     this.touch(task);
     if (TERMINAL.includes(to)) this.onTerminal(task);
     if (TERMINAL.includes(to) || to === 'Blocked') this.stopper.edictEnded(task);
@@ -631,7 +631,7 @@ export class Runtime {
   setGate(task: Task, gate: Omit<Gate, 'since'>) {
     task.gate = { ...gate, since: now() };
     this.audit.record('system', 'gate_open', { kind: gate.kind, message: gate.message }, task.id);
-    this.activity('gate', `⏸ 待皇上御批：${gate.message}`, { taskId: task.id, data: { kind: gate.kind } });
+    this.activity('gate', `⏸ 待验收：${gate.message}`, { taskId: task.id, data: { kind: gate.kind } });
     this.notifyDesktop('attention', '奏折待批', `${task.title}：${gate.message}`);
     this.touch(task);
   }

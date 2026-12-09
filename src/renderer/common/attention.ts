@@ -38,7 +38,7 @@ export function attentionItems(tasks: Task[], approvals: ApprovalRequest[]): Att
     else if (a.kind === 'attempt') out.push({ ...base, kind: 'attempt', label: '比试待选', tone: 'blue', title: t?.title ?? a.summary, sub: a.summary });
     else if ((a.kind as string) === 'worktree') out.push({ ...base, kind: 'merge', label: '完成合并', tone: 'jade', title: t?.title ?? a.summary, sub: a.summary });
     else if (a.risk === 'high') out.push({ ...base, kind: 'risk', label: '高风险操作', tone: 'danger', title: a.summary, sub: t ? `${t.title} · ${a.reason}` : a.reason });
-    else out.push({ ...base, kind: 'approval', label: a.kind === 'escalate' ? '请求加权限' : a.kind === 'loop' ? '重复操作' : a.kind === 'guest' ? '客卿改动' : '操作待批', tone: 'gold', title: a.summary, sub: t ? `${t.title} · ${a.reason}` : a.reason });
+    else out.push({ ...base, kind: 'approval', label: a.kind === 'escalate' ? '请求加权限' : a.kind === 'loop' ? '重复操作' : a.kind === 'guest' ? '外部智能体改动' : '操作待批', tone: 'gold', title: a.summary, sub: t ? `${t.title} · ${a.reason}` : a.reason });
   }
   for (const t of tasks) {
     if (TERMINAL.includes(t.state)) continue;

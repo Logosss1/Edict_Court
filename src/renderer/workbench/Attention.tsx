@@ -65,7 +65,7 @@ export function AttnActions({ it }: { it: AttentionItem }) {
       return (
         <div className="a-act">
           <button className={`btn sm ${a.risk === 'high' ? 'danger' : 'primary'}`} disabled={busy} onClick={go(() => call('decideApproval', a.id, true), '已准许')} data-testid="attn-approve">准许</button>
-          <button className="btn sm" disabled={busy} onClick={go(() => call('decideApproval', a.id, false), '已驳回')} data-testid="attn-deny">驳回</button>
+          <button className="btn sm" disabled={busy} onClick={go(() => call('decideApproval', a.id, false), '已打回')} data-testid="attn-deny">打回</button>
           {more('详情')}
         </div>
       );
@@ -150,7 +150,7 @@ export function AttnActions({ it }: { it: AttentionItem }) {
 /** 准许，本子任务内写入与命令免询问 → 免询问 (cards are narrow) */
 function shortLabel(l: string) {
   if (l.startsWith('准许，本子任务内')) return '免询问';
-  if (l.startsWith('准许，本任务内')) return '本旨免询问';
+  if (l.startsWith('准许，本任务内')) return '本任务免询问';
   if (l.startsWith('准许，本工作区')) return '本工作区永久';
   if (l === '改为只读执行') return '只读执行';
   return l.length > 8 ? `${l.slice(0, 7)}…` : l;

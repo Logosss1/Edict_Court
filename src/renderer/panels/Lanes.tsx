@@ -16,7 +16,7 @@ export const LANE_LABELS = ['甲', '乙', '丙'];
 export const lanesOffered = (task: Task | undefined, gi: GuestInfo | null) => !!task && (task.tier === 'full' || (task.tier === 'lite' && !!gi?.settings.attemptsInLite));
 
 function whoText(gi: GuestInfo | null, dept: string, l: { executor: string; model?: ModelRef | null }, short: (r: ModelRef) => string) {
-  if (l.executor && l.executor !== 'self') return `客卿 ${guestLabel(gi, l.executor)}`;
+  if (l.executor && l.executor !== 'self') return `外部智能体 ${guestLabel(gi, l.executor)}`;
   return `${AGENT_MAP[dept as MinistryId]?.name ?? dept}Agent${l.model ? `（${short(l.model)}）` : ''}`;
 }
 
@@ -56,8 +56,8 @@ export function LanesEditor({ sub, readOnly, onChange }: { sub: Subtask; readOnl
           <span className="pe-lane-k">{LANE_LABELS[i]}路</span>
           <select className="input sm" value={l.executor || 'self'} onChange={(e) => set(i, { executor: e.target.value, model: e.target.value === 'self' ? l.model : undefined })} data-testid={`pe-lane-exec-${sub.id}-${i}`}>
             <option value="self">{AGENT_MAP[sub.dept]?.name ?? sub.dept}Agent</option>
-            {usable.map((g) => <option key={g.id} value={g.id}>客卿 {g.name}</option>)}
-            {l.executor && l.executor !== 'self' && !usable.some((g) => g.id === l.executor) && <option value={l.executor}>客卿 {guestLabel(gi, l.executor)}（不可用）</option>}
+            {usable.map((g) => <option key={g.id} value={g.id}>外部智能体 {g.name}</option>)}
+            {l.executor && l.executor !== 'self' && !usable.some((g) => g.id === l.executor) && <option value={l.executor}>外部智能体 {guestLabel(gi, l.executor)}（不可用）</option>}
           </select>
           {(l.executor || 'self') === 'self' ? (
             <ModelSelect value={l.model ?? null} onChange={(m) => set(i, { model: m })} allowDefault="本部的模型" className="input sm pe-lane-model" testid={`pe-lane-model-${sub.id}-${i}`} />
@@ -71,7 +71,7 @@ export function LanesEditor({ sub, readOnly, onChange }: { sub: Subtask; readOnl
       <div className="pe-lanes-f">
         {lanes.length < 3 && <button className="btn sm" onClick={() => onChange([...lanes, { executor: 'self' }])} data-testid={`pe-lane-add-${sub.id}`}><Icon name="plus" size={12} /> 再加一路</button>}
         <button className="btn sm" onClick={() => onChange(undefined)} data-testid={`pe-lanes-off-${sub.id}`}>取消排班</button>
-        {est && <span className="muted small" data-testid={`pe-lanes-est-${sub.id}`}>预估：这个子任务约 {fmtCost(est.totalUsd)}（含审查者评比 {fmtCost(est.judgeUsd)}）{est.lanes.some((l) => l.costUsd === null) ? '，客卿的费用另计在它们自己的账号上' : ''}</span>}
+        {est && <span className="muted small" data-testid={`pe-lanes-est-${sub.id}`}>预估：这个子任务约 {fmtCost(est.totalUsd)}（含审查者评比 {fmtCost(est.judgeUsd)}）{est.lanes.some((l) => l.costUsd === null) ? '，外部智能体的费用另计在它们自己的账号上' : ''}</span>}
       </div>
     </div>
   );

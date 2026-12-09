@@ -38,7 +38,7 @@ export function RunPolicyPage() {
           </Row>
         </Sec>
 
-        <Sec title="审查者打回" note="· 审查者驳回方案或成果的次数上限，超过就升级为你裁决">
+        <Sec title="审查者打回" note="· 审查者打回方案或成果的次数上限，超过就升级为你裁决">
           <Row label="制衡 打回上限" desc="简化三省：审查者只审方案（默认 1 次）">
             <NumField value={s.maxRejections?.lite} min={0} max={10} unit="次" label="制衡 打回上限" testid="max-rej-lite" onCommit={(v) => void up({ maxRejections: { ...s.maxRejections, lite: v } })} />
           </Row>
@@ -71,12 +71,12 @@ export function RunPolicyPage() {
           </Row>
         </Sec>
 
-        <Sec title="朝堂议政">
-          <Row label="完整三省 默认规划前议政" desc="规划者动笔前，相关Agent先在朝堂议几轮，结论交给规划者；开始时也可以单独勾选">
-            <Toggle on={!!s.debateBeforePlan} onChange={(v) => void up({ debateBeforePlan: v })} label="完整三省 默认规划前议政" testid="debate-before-plan" />
+        <Sec title="规划前讨论">
+          <Row label="完整三省 默认规划前讨论" desc="规划者动笔前，相关Agent先在朝堂议几轮，结论交给规划者；开始时也可以单独勾选">
+            <Toggle on={!!s.debateBeforePlan} onChange={(v) => void up({ debateBeforePlan: v })} label="完整三省 默认规划前讨论" testid="debate-before-plan" />
           </Row>
-          <Row label="议政轮数" desc="每位Agent每轮发言一次，1–5 轮">
-            <NumField value={s.debateRounds} min={1} max={5} unit="轮" label="议政轮数" testid="debate-rounds" onCommit={(v) => void up({ debateRounds: v })} />
+          <Row label="讨论轮数" desc="每位Agent每轮发言一次，1–5 轮">
+            <NumField value={s.debateRounds} min={1} max={5} unit="轮" label="讨论轮数" testid="debate-rounds" onCommit={(v) => void up({ debateRounds: v })} />
           </Row>
         </Sec>
 
